@@ -16,7 +16,7 @@ function out($x){header('Content-Type: application/json; charset=utf-8');echo js
 function q($sql,$a=[]){global $db;$s=$db->prepare($sql);$s->execute($a);return $s;}
 function clean($x,$n=500){if(!is_string($x)||!preg_match('//u',$x))throw new Exception('ข้อความไม่ถูกต้อง');$x=trim($x);if($x===''||preg_match_all('/./us',$x)>$n)throw new Exception('ข้อความว่างหรือยาวเกินกำหนด');return $x;}
 function num($x,$lo,$hi){if(filter_var($x,FILTER_VALIDATE_INT)===false||$x<$lo||$x>$hi)throw new Exception('ตัวเลขไม่ถูกต้อง');return (int)$x;}
-function initial(){return ['stage'=>0,'phase'=>'idle','deadline'=>0,'remaining'=>0,'question'=>0,'spies'=>array_fill(0,10,1),'duration'=>60,'countdown'=>0,'classboard'=>array_fill(0,count(CLASS_CARDS),-1),'summary'=>'','joinurl'=>'','questions'=>QUESTIONS];}
+function initial(){return ['stage'=>0,'phase'=>'idle','deadline'=>0,'remaining'=>0,'question'=>0,'spies'=>array_fill(0,10,1),'duration'=>60,'countdown'=>0,'classboard'=>array_fill(0,count(CLASS_CARDS),-1),'summary'=>'','clientStages'=>[],'approved'=>[],'teamClass'=>[],'joinurl'=>'','questions'=>QUESTIONS];}
 try{$db=new PDO('mysql:host='.DB_HOST.';charset=utf8mb4',DB_USER,DB_PASS,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);try{$db->exec('USE `'.DB_NAME.'`');$db->query('SELECT id FROM config LIMIT 1');$initialized=true;}catch(PDOException $e){$initialized=false;$db->exec('CREATE DATABASE IF NOT EXISTS `'.DB_NAME.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$db->exec('USE `'.DB_NAME.'`');}if(!$initialized){
 $db->exec("CREATE TABLE IF NOT EXISTS config (id INT PRIMARY KEY, state LONGTEXT NOT NULL, adminhash VARCHAR(255) NOT NULL DEFAULT '') ENGINE=InnoDB");
 $db->exec('CREATE TABLE IF NOT EXISTS teams (id INT PRIMARY KEY,name VARCHAR(100) NOT NULL) ENGINE=InnoDB');
@@ -28,7 +28,7 @@ q('INSERT IGNORE INTO config(id,state) VALUES(1,?)',[json_encode(initial(),JSON_
 $view=$_GET['view']??'participant';if(!in_array($view,['participant','admin','projector'],true))$view='participant';
 $_SESSION['csrf']??=bin2hex(random_bytes(24));$csrf=$_SESSION['csrf'];$admin=!empty($_SESSION['admin']);$token=$_SESSION['player']??'';
 function getplayer(){global $token;return $token?q('SELECT * FROM players WHERE token=?',[$token])->fetch():false;}
-function state($lock=false){return json_decode(q('SELECT state FROM config WHERE id=1'.($lock?' FOR UPDATE':''))->fetchColumn(),true);}
+function state($lock=false){return array_replace(initial(),json_decode(q('SELECT state FROM config WHERE id=1'.($lock?' FOR UPDATE':''))->fetchColumn(),true));}
 function save($s){q('UPDATE config SET state=? WHERE id=1',[json_encode($s,JSON_UNESCAPED_UNICODE)]);}
 function active($s){return $s['phase']==='running'&&(!$s['deadline']||time()<$s['deadline']);}
 function assign($s){foreach(LIMITS as $t=>$n){$ids=q('SELECT id FROM players WHERE team=? ORDER BY id',[$t])->fetchAll(PDO::FETCH_COLUMN);if(!$ids)continue;if($s['spies'][$t]>=count($ids))throw new Exception('มกุล '.$t.' ต้องมีสมาชิกปกติอย่างน้อย 1 คน');shuffle($ids);$k=0;foreach($ids as $i=>$id)q('UPDATE players SET spy=?,clue=? WHERE id=?',[$i<$s['spies'][$t]?1:0,$i<$s['spies'][$t]?-1:$k++,$id]);}}
@@ -39,11 +39,12 @@ $p=getplayer();session_write_close();$s=state();if($p&&time()-(int)$p['seen']>=8
 $teams=q('SELECT t.id,t.name,COUNT(p.id) total,COALESCE(SUM(p.score),0) score FROM teams t LEFT JOIN players p ON p.team=t.id GROUP BY t.id,t.name ORDER BY t.id')->fetchAll();
 foreach($teams as &$t){$t['capacity']=LIMITS[$t['id']];}unset($t);
 $r=['s'=>$s,'teams'=>$teams,'now'=>time(),'admin'=>$admin,'setup'=>q('SELECT adminhash FROM config WHERE id=1')->fetchColumn()==='','stages'=>STAGES,'cats'=>CATS,'classcards'=>CLASS_CARDS];
-if(!$admin||$view!=='admin'){unset($r['s']['spies']);}if($view==='admin'&&$admin){$r['members']=q('SELECT id,team,name,score,spy,seen FROM players ORDER BY team,id')->fetchAll();}
-if($p){$r['me']=['id'=>(int)$p['id'],'name'=>$p['name'],'team'=>(int)$p['team'],'score'=>(int)$p['score']];$r['teamMembers']=q('SELECT id,name,score,seen'.($s['stage']===2&&$s['phase']==='revealed'?',spy':'').' FROM players WHERE team=? ORDER BY id',[$p['team']])->fetchAll();if($s['stage']===1)$r['card']=$p['spy']?'':(CLUES[$p['clue']]??'รอแจกการ์ด');if($s['stage']===6||$s['stage']===7||$s['stage']===8)$r['review']=REVIEW[((int)q('SELECT COUNT(*) FROM players WHERE team=? AND id<?',[$p['team'],$p['id']])->fetchColumn())%count(REVIEW)];$r['mine']=q('SELECT kind,item,val FROM answers WHERE player=?',[$p['id']])->fetchAll();}
-if($view==='admin'&&$admin)$r['posts']=q('SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player ORDER BY a.id')->fetchAll();elseif($view==='projector')$r['posts']=($s['stage']>=8)?q("SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player WHERE a.kind='req' ORDER BY a.id")->fetchAll():[];elseif($p)$r['posts']=q('SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player WHERE a.team=? OR (a.team=-1 AND a.kind=\'client\') ORDER BY a.id',[$p['team']])->fetchAll();
+if(!$admin||$view!=='admin'){unset($r['s']['spies'],$r['s']['clientStages']);} if($view!=='admin')unset($r['s']['teamClass']);if($view==='admin'&&$admin){$r['members']=q('SELECT id,team,name,score,spy,seen FROM players ORDER BY team,id')->fetchAll();}
+if($p){$r['teamClass']=$s['teamClass'][$p['team']]??[];$r['me']=['id'=>(int)$p['id'],'name'=>$p['name'],'team'=>(int)$p['team'],'score'=>(int)$p['score']];$r['teamMembers']=q('SELECT id,name,score,seen'.($s['stage']===2&&$s['phase']==='revealed'?',spy':'').' FROM players WHERE team=? ORDER BY id',[$p['team']])->fetchAll();if($s['stage']===1)$r['card']=$p['spy']?'':(CLUES[$p['clue']]??'รอแจกการ์ด');if($s['stage']===6||$s['stage']===7||$s['stage']===8)$r['review']=REVIEW[((int)q('SELECT COUNT(*) FROM players WHERE team=? AND id<?',[$p['team'],$p['id']])->fetchColumn())%count(REVIEW)];$r['mine']=q('SELECT kind,item,val FROM answers WHERE player=?',[$p['id']])->fetchAll();}
+if($view==='admin'&&$admin)$r['posts']=q('SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player ORDER BY a.id')->fetchAll();elseif($view==='projector')$r['posts']=in_array($s['stage'],[3,7,8],true)?array_values(array_filter(q("SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player WHERE a.kind IN ('idea','req') ORDER BY a.id")->fetchAll(),fn($p)=>in_array((int)$p['id'],$s['approved'],true))):[];elseif($p)$r['posts']=q('SELECT a.*,p.name FROM posts a LEFT JOIN players p ON p.id=a.player WHERE a.team=? OR (a.team=-1 AND a.kind=\'client\') ORDER BY a.id',[$p['team']])->fetchAll();
+if($p&&isset($r['posts'])&&$view==='participant')$r['posts']=array_values(array_filter($r['posts'],fn($x)=>$x['kind']!=='client'||($s['clientStages'][$x['id']]??-1)===$s['stage']));
 if($s['stage']===6&&($s['phase']==='revealed'||($s['phase']==='running'&&time()>=$s['deadline']))||$admin&&$view==='admin')$r['quizCounts']=q("SELECT val,COUNT(*) n FROM answers WHERE kind='quiz' AND item=? GROUP BY val",[$s['question']])->fetchAll();
-if($s['stage']===5)$r['classCounts']=q("SELECT item,val,COUNT(*) n FROM answers WHERE kind='class' GROUP BY item,val")->fetchAll();
+if($s['stage']===5){$counts=[];foreach($s['teamClass'] as $items)foreach($items as $i=>$v){$key=$i.':'.$v;if(!isset($counts[$key]))$counts[$key]=['item'=>$i,'val'=>$v,'n'=>0];$counts[$key]['n']++;}$r['classCounts']=array_values($counts);}
 if($s['stage']===2){$r['voteProgress']=q("SELECT p.team,COUNT(*) n FROM answers a JOIN players p ON p.id=a.player WHERE a.kind='vote' GROUP BY p.team")->fetchAll();if($s['phase']==='revealed'||$admin&&$view==='admin'){$r['voteCounts']=q("SELECT val,COUNT(*) n FROM answers WHERE kind='vote' GROUP BY val")->fetchAll();if($s['phase']==='revealed'&&$view==='projector')$r['revealedSpies']=q('SELECT team,name FROM players WHERE spy=1')->fetchAll();}}
 out($r);}
 if($_SERVER['REQUEST_METHOD']!=='POST'||!hash_equals($csrf,(string)($_SERVER['HTTP_X_CSRF']??'')))fail('คำขอไม่ถูกต้อง',403);
@@ -55,14 +56,15 @@ $p=getplayer();session_write_close();$db->beginTransaction();$s=state(true);
 if($action==='control'){
 if(!$admin)throw new Exception('ไม่มีสิทธิ์');$cmd=$data['cmd']??'';
 switch($cmd){case 'settings':if($s['stage']!==0)throw new Exception('ตั้งสายลับก่อนเริ่ม');foreach(LIMITS as $i=>$n)$s['spies'][$i]=num($data['spies'][$i]??-1,0,$n-1);$s['joinurl']=trim((string)($data['joinurl']??''));if($s['joinurl']!==''&&!preg_match('~^https?://[^\s]+$~',$s['joinurl']))throw new Exception('URL ไม่ถูกต้อง');break;
-case 'stage':$next=num($data['stage']??-1,0,9);if($s['stage']===0&&$next!==1)throw new Exception('เริ่มจาก Requirement Detective ก่อน');if($next===1&&$s['stage']===0){assign($s);$s['countdown']=time()+3;}$s['stage']=$next;$s['phase']='idle';$s['deadline']=0;$s['remaining']=0;if($next===6)$s['question']=0;break;
+case 'stage':$next=num($data['stage']??-1,0,9);if($s['stage']===0&&$next!==1)throw new Exception('เริ่มจาก Requirement Detective ก่อน');if($next===1&&$s['stage']===0){assign($s);$s['countdown']=time()+3;}$s['clientStages']=[];$s['stage']=$next;$s['phase']='idle';$s['deadline']=0;$s['remaining']=0;if($next===6)$s['question']=0;break;
 case 'start':if($s['phase']==='revealed')throw new Exception('เฉลยแล้ว');$s['duration']=num($data['duration']??60,1,3600);$s['phase']='running';$s['deadline']=time()+$s['duration'];break;
 case 'pause':if($s['phase']!=='running')throw new Exception('ยังไม่เริ่ม');$s['remaining']=max(0,$s['deadline']-time());$s['phase']='paused';break;
 case 'resume':if($s['phase']!=='paused')throw new Exception('ยังไม่ได้พัก');$s['phase']='running';$s['deadline']=time()+$s['remaining'];break;
 case 'reveal':$s['phase']='revealed';$s['deadline']=0;break;
 case 'nextquestion':if($s['stage']!==6||!($s['phase']==='revealed'||($s['phase']==='running'&&time()>=$s['deadline']))||$s['question']>=4)throw new Exception('ยังไม่สามารถเปลี่ยนข้อ');$s['question']++;$s['phase']='idle';$s['deadline']=0;break;
 case 'classmove':$s['classboard'][num($data['item']??-1,0,count(CLASS_CARDS)-1)]=num($data['cat']??-2,-1,2);break;
-case 'client':$t=num($data['team']??-2,-1,9);q('INSERT INTO posts(team,player,kind,body,created) VALUES(?,0,\'client\',?,?)',[$t,clean($data['body']??''),time()]);break;
+case 'client':$t=num($data['team']??-2,-1,9);q('INSERT INTO posts(team,player,kind,body,created) VALUES(?,0,\'client\',?,?)',[$t,clean($data['body']??''),time()]);$s['clientStages'][(int)$db->lastInsertId()]=$s['stage'];break;
+case 'approve':$pid=num($data['id']??0,1,PHP_INT_MAX);if(!q("SELECT id FROM posts WHERE id=? AND kind IN ('idea','req')",[$pid])->fetch())throw new Exception('ไม่พบข้อความ');$s['approved']=array_values(array_diff($s['approved'],[$pid]));if(!empty($data['show']))$s['approved'][]=$pid;break;
 case 'summary':$s['summary']=clean($data['body']??'',4000);break;
 case 'questions':if($s['stage']===6)throw new Exception('แก้คำถามก่อนหรือหลังช่วง Quiz');$qs=$data['questions']??[];if(count($qs)!==5)throw new Exception('ต้องมี 5 ข้อ');foreach($qs as &$v){$v[0]=clean($v[0]??'',250);if(count($v[1]??[])!==4)throw new Exception('ต้องมี 4 ตัวเลือก');foreach($v[1] as &$a)$a=clean($a,150);unset($a);}unset($v);$s['questions']=$qs;break;
 case 'reset':if(($data['confirm']??'')!=='RESET REQ06')throw new Exception('ยืนยันไม่ถูกต้อง');q('DELETE FROM answers');q('DELETE FROM posts');q('DELETE FROM players');foreach(LIMITS as $i=>$n)q('UPDATE teams SET name=? WHERE id=?',['มกุล '.$i,$i]);$s=initial();break;
@@ -72,8 +74,8 @@ case 'tap':if($s['stage']!==0)throw new Exception('เกมจบแล้ว')
 case 'rename':if($s['stage']!==0)throw new Exception('แก้ชื่อได้ในห้องพัก');q('UPDATE teams SET name=? WHERE id=?',[clean($data['name']??'',24),$t]);break;
 case 'vote':if($s['stage']!==2||!in_array($s['phase'],['running','paused'],true))throw new Exception('ยังไม่เปิดโหวตหรือปิดแล้ว');$v=num($data['val']??0,1,PHP_INT_MAX);if(!q('SELECT id FROM players WHERE id=? AND team=?',[$v,$t])->fetch())throw new Exception('เลือกได้เฉพาะสมาชิกในทีม');q("INSERT INTO answers VALUES(?,'vote',0,?) ON DUPLICATE KEY UPDATE val=VALUES(val)",[$id,$v]);break;
 case 'quiz':if($s['stage']!==6||!active($s)||($data['item']??-1)!==$s['question'])throw new Exception('ปิดรับคำตอบแล้ว');q("INSERT INTO answers VALUES(?,'quiz',?,?) ON DUPLICATE KEY UPDATE val=VALUES(val)",[$id,$s['question'],num($data['val']??-1,0,3)]);break;
-case 'class':if($s['stage']!==5||!active($s))throw new Exception('ยังไม่เปิดกิจกรรม');q("INSERT INTO answers VALUES(?,'class',?,?) ON DUPLICATE KEY UPDATE val=VALUES(val)",[$id,num($data['item']??-1,0,count(CLASS_CARDS)-1),num($data['val']??-1,0,2)]);break;
-case 'post':$kind=$s['stage']===3?'idea':($s['stage']===7?'req':'');if(!$kind||!active($s))throw new Exception('ยังไม่เปิดรับข้อความ');if((int)q('SELECT COUNT(*) FROM posts WHERE player=? AND created>=?',[$id,time()-5])->fetchColumn()>=5)throw new Exception('ส่งข้อความเร็วเกินไป');q('INSERT INTO posts(team,player,kind,body,created) VALUES(?,?,?,?,?)',[$t,$id,$kind,clean($data['body']??''),time()]);break;
+case 'class':if($s['stage']!==5||!active($s))throw new Exception('ยังไม่เปิดกิจกรรม');$s['teamClass'][$t][num($data['item']??-1,0,count(CLASS_CARDS)-1)]=num($data['val']??-1,0,count(CATS)-1);save($s);break;
+case 'post':$kind=$s['stage']===3?'idea':($s['stage']===7?(!empty($data['chat'])?'reviewchat':'req'):'');if(!$kind||!active($s))throw new Exception('ยังไม่เปิดรับข้อความ');if((int)q('SELECT COUNT(*) FROM posts WHERE player=? AND created>=?',[$id,time()-5])->fetchColumn()>=5)throw new Exception('ส่งข้อความเร็วเกินไป');q('INSERT INTO posts(team,player,kind,body,created) VALUES(?,?,?,?,?)',[$t,$id,$kind,clean($data['body']??''),time()]);break;
 case 'delete':if($s['stage']!==7||!active($s))throw new Exception('ปิดแก้ไขแล้ว');q("DELETE FROM posts WHERE id=? AND player=? AND kind='req'",[num($data['id']??0,1,PHP_INT_MAX),$id]);break;
 default:throw new Exception('คำสั่งไม่ถูกต้อง');}}
 $db->commit();out(['ok'=>true]);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();fail($e instanceof PDOException?'ฐานข้อมูลขัดข้อง กรุณาลองใหม่':$e->getMessage());}}
@@ -93,29 +95,1277 @@ function panel(x){return `<section class="panel">${x}</section>`}function btn(t,
 function clock(){let s=D.s;let n=s.phase==='paused'?s.remaining:s.phase==='running'?Math.max(0,s.deadline-D.now):0;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function running(){return D.s.phase==='running'&&D.s.deadline>D.now}function teamName(t){return D.teams.find(x=>+x.id===+t)?.name??('มกุล '+t)}function mine(k,i=0){return D.mine?.find(x=>x.kind===k&&+x.item===i)?.val??-1}
 function rank(){let ts=[...D.teams].sort((a,b)=>+b.score-+a.score||+a.id-+b.id).slice(0,3);return ts.map((t,i)=>`<div class="rank"><div class="row spread"><small>${['🥇','🥈','🥉'][i]} ${esc(t.name)}</small><b>${Number(t.score).toLocaleString()}</b></div><div class="track"><div class="fill" style="width:${ts[0].score?100*t.score/ts[0].score:0}%;background:${['#eac04e','#aeb9c9','#e9ad7d'][i]}"></div></div></div>`).join('')}
-function posts(kind){return (D.posts||[]).filter(p=>p.kind===kind).map(p=>`<div class="bubble"><small>${esc(p.name||'ลูกค้า')} · ${esc(teamName(p.team))}</small><div>${esc(p.body)}</div>${kind==='req'&&D.me&&+p.player===D.me.id&&running()?btn('ลบ',`act('delete',{id:${+p.id}})`):''}</div>`).join('')}
-function client(){let p=(D.posts||[]).filter(p=>p.kind==='client');return p.length?`<div class="alert"><b>ข้อความจากลูกค้า</b>${p.map(x=>`<div>${esc(x.body)}</div>`).join('')}</div>`:''}
+function posts(kind){return (D.posts||[]).filter(p=>p.kind===kind).map(p=>`<div class="bubble"><small>${esc(p.name||'ลูกค้า')} · ${esc(teamName(p.team))}</small><div>${esc(p.body)}</div>${VIEW==='admin'&&['idea','req'].includes(kind)?btn(D.s.approved.includes(+p.id)?'ซ่อนจากจอใหญ่':'Approve ขึ้นจอใหญ่',`control('approve',{id:${+p.id},show:${!D.s.approved.includes(+p.id)}})`):''}${kind==='req'&&D.me&&+p.player===D.me.id&&running()?btn('ลบ',`act('delete',{id:${+p.id}})`):''}</div>`).join('')}
+let dismissed=new Set(JSON.parse(sessionStorage.getItem('req06dismissed')||'[]'));function dismissClient(id){dismissed.add(id);sessionStorage.setItem('req06dismissed',JSON.stringify([...dismissed]));render()}function client(){let p=(D.posts||[]).filter(p=>p.kind==='client'&&!dismissed.has(+p.id));return p.length?`<div class="alert"><b>ข้อความจากลูกค้า</b>${p.map(x=>`<div>${esc(x.body)} ${btn('ปิด',`dismissClient(${+x.id})`)}</div>`).join('')}</div>`:''}
 function renderParticipant(){let s=D.s,m=D.me;document.body.className=m&&s.stage===0?'room':'';if(!m){if(joinStep===0)return head('WELCOME!','พร้อมรับภารกิจหรือยัง?')+`<main>${panel(`<div class="center"><img src="${CAT}" style="width:120px"><h2>LET’S GO!</h2></div><input id="nick" maxlength="24" placeholder="ชื่อเล่น" value="${esc(nick)}" oninput="nick=this.value"><br><br>${btn('เข้าสู่ Workshop →','nextJoin()','primary full')}`)}</main>`;return head('เลือกมกุลของคุณ','SELECT YOUR TEAM')+`<main>${panel(`<div class="grid g3">${D.teams.map(t=>btn(`🍌 ${t.name} · ${t.total}/${t.capacity}`,`chooseTeam(${+t.id})`,'tile '+(chosen===+t.id?'selected':''),+t.total>=+t.capacity)).join('')}</div><br>${btn('เข้าร่วมมกุล →','join()','primary full',chosen<0)}${btn('ย้อนกลับ','joinStep=0;render()')}</div>`)}</main>`;}
 let title=D.stages[s.stage],body='';if(s.stage===0){let t=D.teams[m.team];body=panel(`<div class="row spread"><b>🏆 อันดับคะแนนทีม</b><small>TOP 3</small></div>${rank()}`)+panel(`<small>YOUR TEAM</small><div class="row spread"><h2>${esc(t.name)}</h2>${btn('✎','renameTeam()')}<b>${Number(t.score).toLocaleString()}</b></div><div class="row spread"><b>สมาชิกในทีม</b><small>● ${D.teamMembers.filter(x=>D.now-x.seen<25).length} ออนไลน์</small></div><div class="members">${D.teamMembers.map(x=>`<div class="member">🍌<br>${esc(x.name)}${+x.id===m.id?' · คุณ':''}</div>`).join('')}</div>`)+panel(`<small>WARM-UP GAME · +1 POINT</small><h2>กดแมวกล้วย!</h2><div class="catbox"><small>BANANA CAT · TAP!</small><br><button class="cat" id="cat" onclick="tap()"><img src="${CAT}" alt="แมวกล้วย"></button><span id="pop" class="pop"></span></div><div class="grid g2"><div><small>คะแนนของคุณ</small><h2 id="myScore">${m.score+localTaps}</h2></div><div><small>คะแนนรวมทีม</small><h2 id="teamScore">${+t.score+localTaps}</h2></div></div>`);}
 if(s.stage===1)body=panel(`<small>CONFIDENTIAL · SECRET CARD</small><h2>${D.card===''?'คุณคือสายลับ':'ข้อมูลลับของคุณ'}</h2><div class="bubble" style="min-height:130px">${esc(D.card||' ')}</div><p>${D.card===''?'ทำตัวให้กลมกลืนกับเพื่อน':'เล่าข้อมูลให้เพื่อนฟัง'}</p>`);
 if(s.stage===2){let v=pendingVote??+mine('vote');body=panel(`<div class="row spread"><h2>ใครคือสายลับ?</h2><b>🍌 × 1</b></div><div class="grid g3">${D.teamMembers.map(x=>`<div class="center">${btn(s.phase==='revealed'&&+x.spy?'🕵️':'🍌',`vote(${+x.id})`,'circle '+(v===+x.id?'selected':''),!['running','paused'].includes(s.phase))}<div>${esc(x.name)}</div>${s.phase==='revealed'&&+x.spy?'<small>SPY</small>':''}</div>`).join('')}</div><br><p>${s.phase==='revealed'?'เฉลยสายลับแล้ว':'แตะเลือก 1 คน เปลี่ยนได้จนกว่า Admin จะเฉลย'}</p>`);}
-if(s.stage===3||s.stage===7){let k=s.stage===3?'idea':'req';body=(s.stage===7?panel(`<small>CLIENT CARD</small><h2>${esc(D.review)}</h2>`):'')+panel(`<h2>${k==='idea'?'มาช่วยกันคิด!':'Requirement ของมกุล'}</h2><div id="postlist">${posts(k)}</div><textarea id="draft" placeholder="${k==='idea'?'เสนอไอเดีย':'เพิ่ม Requirement'}" maxlength="500"></textarea>${btn('ส่งข้อความ →','sendPost()','primary full',!running())}`);}
+if(s.stage===3||s.stage===7){let k=s.stage===3?'idea':'req';body=(s.stage===7?panel(`<small>CLIENT CARD</small><h2>${esc(D.review)}</h2>`):'')+panel(`<h2>${k==='idea'?'มาช่วยกันคิด!':'Requirement ของมกุล'}</h2><div id="postlist">${posts(k)}</div>${s.stage===7?`<h3>คุยกันในมกุล</h3><div id="reviewchat">${posts('reviewchat')}</div><textarea id="chatdraft" placeholder="คุยกับเพื่อนในมกุล"></textarea>${btn('ส่งแชต','sendChat()','full',!running())}<h3>เพิ่ม Requirement</h3>`:''}<textarea id="draft" placeholder="${k==='idea'?'เสนอไอเดีย':'เพิ่ม Requirement'}" maxlength="500"></textarea>${btn('ส่งข้อความ →','sendPost()','primary full',!running())}`);}
 if(s.stage===4)body=panel('<div class="center"><h2>📽 มาทำความรู้จักกันก่อน!</h2><p>รับชมเนื้อหาบนจอใหญ่</p></div>');
-if(s.stage===5)body=panel(`<h2>ช่วยกันจำแนกประเภท</h2>${D.classcards.map((c,i)=>`<div class="bubble"><b>${esc(c)}</b><div class="grid g3">${D.cats.map((x,j)=>btn(['FR','NFR','Constraint'][j],`classify(${i},${j})`,(pendingClass[i]??+mine('class',i))===j?'selected':'',!running())).join('')}</div></div>`).join('')}`);
+if(s.stage===5)body=panel(`<h2>ช่วยกันจำแนกประเภทในนามมกุล</h2><p>ปรึกษากันก่อนเลือก ทุกคนเห็นคำตอบเดียวกันของทีม</p>${D.classcards.map((c,i)=>`<div class="bubble"><b>${esc(c)}</b><div class="grid g3">${D.cats.map((x,j)=>btn(['FR','NFR','Constraint'][j],`classify(${i},${j})`,(pendingClass[i]??Number(D.teamClass?.[i]??-1))===j?'selected':'',!running())).join('')}</div></div>`).join('')}`);
 if(s.stage===6){let q=s.questions[s.question],v=pendingQuiz??+mine('quiz',s.question);body=panel(`<small>QUESTION ${s.question+1}/5</small><h2>${esc(q[0])}</h2><div class="grid g2">${q[1].map((x,i)=>`<button class="square ${v===i?'selected':''}" onclick="quiz(${i})" ${running()?'':'disabled'}><span>${'ABCD'[i]}</span><b>${esc(x)}</b><span>${v===i?'● เลือกแล้ว':' '}</span></button>`).join('')}</div><p class="center">${s.phase==='revealed'?'ดูผลการตอบบนจอใหญ่':'เลือกคำตอบที่ตรงกับการตีความของคุณ'}</p>`);}
 if(s.stage===8)body=panel('<h2>📽 Requirement Board</h2><p>ร่วมกันพิจารณาความต้องการบนจอใหญ่</p>'+posts('req'));
-if(s.stage===9)body=panel(`<div class="center"><h1>🍌 MISSION COMPLETE!</h1><h2>${esc(teamName(m.team))}</h2><p>ขอบคุณที่ร่วมเป็น Requirements Engineer</p></div><div class="bubble">${esc(s.summary)}</div>`);
-return head(title,s.stage===0?'รวมพลังกล้วย เก็บคะแนนไปด้วยกัน!':teamName(m.team))+`<main>${s.stage>0&&s.stage<9?`<div class="row spread"><small>${esc(s.phase)}</small><span class="timer">${clock()}</span></div>`:''}${client()}${body}</main>`;}
+if(s.stage===9)body=panel(`<div class="center"><h1>🍌 MISSION COMPLETE!</h1><h2>${esc(teamName(m.team))}</h2><p>ขอบคุณที่ร่วมเป็น Requirements Engineer</p></div><div class="bubble">${esc(s.summary||'เข้าใจให้ตรงกัน ก่อนลงมือสร้าง')}</div>`);
+return head(title,s.stage===0?'รวมพลังกล้วย เก็บคะแนนไปด้วยกัน!':teamName(m.team))+`<main>${s.stage>0&&s.stage<9?`<div class="row spread"><small>${esc(s.phase)}</small><span class="timer">${clock()}</span></div>`:''}<div id="clientnotice">${client()}</div>${body}</main>`;}
 function nextJoin(){if(!nick.trim())return toast('กรอกชื่อเล่นก่อน');joinStep=1;render()}function chooseTeam(i){chosen=i;render()}async function join(){if(busy)return;busy=true;await act('join',{name:nick,team:chosen});busy=false}function renameTeam(){let n=prompt('ชื่อทีมใหม่',teamName(D.me.team));if(n?.trim())act('rename',{name:n})}
 function tap(){localTaps++;$('myScore').textContent=D.me.score+localTaps;$('teamScore').textContent=+D.teams[D.me.team].score+localTaps;$('pop').textContent='+1';$('cat').classList.add('hit');setTimeout(()=>{$('cat')?.classList.remove('hit');if($('pop'))$('pop').textContent=''},110)}
 async function flush(){if(sending||!localTaps||D?.s.stage!==0)return;sending=true;let n=Math.min(localTaps,20);try{await api('tap',{n});localTaps-=n;await refresh(true)}catch(e){toast(e.message);localTaps=0}finally{sending=false}}
-let voteQueue=Promise.resolve(),quizQueue=Promise.resolve();function vote(v){pendingVote=v;render();voteQueue=voteQueue.then(async()=>{try{await api('vote',{val:v})}catch(e){toast(e.message)}if(pendingVote===v){pendingVote=null;await refresh(true)}})}function quiz(v){pendingQuiz=v;let item=D.s.question;render();quizQueue=quizQueue.then(async()=>{try{await api('quiz',{val:v,item})}catch(e){toast(e.message)}if(pendingQuiz===v){pendingQuiz=null;await refresh(true)}})}function classify(i,v){pendingClass[i]=v;render();act('class',{item:i,val:v}).then(()=>{delete pendingClass[i];refresh(true)})}async function sendPost(){let x=$('draft')?.value;if(!x?.trim())return;if(await act('post',{body:x})){if($('draft'))$('draft').value='';render()}}
+let voteQueue=Promise.resolve(),quizQueue=Promise.resolve();function vote(v){pendingVote=v;render();voteQueue=voteQueue.then(async()=>{try{await api('vote',{val:v})}catch(e){toast(e.message)}if(pendingVote===v){pendingVote=null;await refresh(true)}})}function quiz(v){pendingQuiz=v;let item=D.s.question;render();quizQueue=quizQueue.then(async()=>{try{await api('quiz',{val:v,item})}catch(e){toast(e.message)}if(pendingQuiz===v){pendingQuiz=null;await refresh(true)}})}function classify(i,v){pendingClass[i]=v;render();act('class',{item:i,val:v}).then(()=>{delete pendingClass[i];refresh(true)})}async function sendChat(){let x=$('chatdraft')?.value;if(x?.trim()&&await act('post',{body:x,chat:true})){if($('chatdraft'))$('chatdraft').value=''}}async function sendPost(){let x=$('draft')?.value;if(!x?.trim())return;if(await act('post',{body:x})){if($('draft'))$('draft').value='';render()}}
 function renderAdmin(){let s=D.s;if(!D.admin)return head('Admin Control Room')+`<main>${panel(`<h2>${D.setup?'ตั้งรหัสผ่านครั้งแรก (localhost)':'เข้าสู่ระบบ Admin'}</h2><input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 12 ตัว"><br><br>${btn('เข้าสู่ระบบ','login()','primary full')}`)}</main>`;
-let members=D.members||[];return head('WORKSHOP CONTROL ROOM','ADMIN ONLY')+`<main><div class="adminlayout"><aside>${panel(D.stages.map((x,i)=>btn(`${i+1}. ${x}`,`goStage(${i})`,'full '+(s.stage===i?'selected':''))).join(''))}${panel(btn('เปิดจอฉาย ↗',"window.open('?view=projector','req06projector')",'primary full')+btn('ออกจากระบบ',"act('logout',{})",'full'))}</aside><section>${panel(`<div class="row spread"><h2>${esc(D.stages[s.stage])}</h2><span class="timer">${clock()}</span><b>${members.length} คน · ${members.filter(x=>D.now-x.seen<25).length} ออนไลน์</b></div><div class="row"><label>เวลา (วินาที)</label><input id="duration" type="number" min="1" max="3600" value="${s.duration}" style="width:100px">${btn('เริ่ม','start()','primary')}${btn('พัก',"control('pause')")}${btn('เล่นต่อ',"control('resume')")}${btn(s.stage===2?'เฉลย Spy':'แสดงผล / ปิดรับ',"control('reveal')")}${s.stage===6?btn('ข้อถัดไป',"control('nextquestion')"):''}</div>`)}${s.stage===0?panel(`<h2>Team Configuration</h2><div class="grid g2">${D.teams.map(t=>`<label>${esc(t.name)} · ${t.total}/${t.capacity}<input type="number" min="0" max="${t.capacity-1}" id="spy${t.id}" value="${s.spies[t.id]}"></label>`).join('')}</div><label>ลิงก์เข้าร่วม (URL จริง)<input id="joinurl" value="${esc(s.joinurl)}"></label>${btn('บันทึกการตั้งค่า','settings()','primary')}`):''}${panel(`<h2>ข้อความจากลูกค้า</h2><select id="target"><option value="-1">ทุกมกุล</option>${D.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><textarea id="clienttext" placeholder="พิมพ์ข้อความเพิ่มเติม..."></textarea>${btn('ส่งข้อความ','sendClient()','primary')}`)}${s.stage===5?panel(`<h2>Classification Board</h2>${D.classcards.map((x,i)=>`<div class="bubble">${esc(x)}<select onchange="control('classmove',{item:${i},cat:Number(this.value)})"><option value="-1">ยังไม่จัดประเภท</option>${D.cats.map((c,j)=>`<option value="${j}" ${s.classboard[i]===j?'selected':''}>${esc(c)} (${D.classCounts?.find(a=>+a.item===i&&+a.val===j)?.n||0} เสียง)</option>`).join('')}</select></div>`).join('')}`):''}${s.stage===6?panel(`<h2>ข้อ ${s.question+1}/5 · ${esc(s.questions[s.question][0])}</h2>${quizResults()}`):''}${s.stage!==6?panel(`<details><summary>แก้ชุดคำถาม Kahoot (5 ข้อ)</summary><textarea id="questions" rows="12">${esc(JSON.stringify(s.questions,null,2))}</textarea>${btn('บันทึกคำถาม','saveQuestions()')}</details>`):''}${panel(`<h2>สมาชิกและคะแนน</h2>${D.teams.map(t=>`<details><summary>${esc(t.name)} · ${t.total}/${t.capacity} · ${t.score} คะแนน</summary>${members.filter(m=>+m.team===+t.id).map(m=>`<div>${esc(m.name)} · ${m.score}${s.stage>0&&+m.spy?' · SPY':''}${s.stage===2?' · '+(D.voteCounts?.find(v=>+v.val===+m.id)?.n||0)+' โหวต':''}</div>`).join('')}</details>`).join('')}`)}${panel('<h2>กระดานไอเดีย / Requirement</h2>'+posts('idea')+posts('req'))}${panel(`<h2>สรุปบทเรียน</h2><textarea id="summary" rows="5">${esc(s.summary)}</textarea>${btn('บันทึกสรุป','saveSummary()')}`)}${panel(btn('ล้างข้อมูลทั้ง Workshop','resetAll()'))}</section></div></main>`}
+let members=D.members||[];return head('WORKSHOP CONTROL ROOM','ADMIN ONLY')+`<main><div class="adminlayout"><aside>${panel(D.stages.map((x,i)=>btn(`${i+1}. ${x}`,`goStage(${i})`,'full '+(s.stage===i?'selected':''))).join(''))}${panel(btn('เปิดจอฉาย ↗',"window.open('?view=projector','req06projector')",'primary full')+btn('ออกจากระบบ',"act('logout',{})",'full'))}</aside><section>${panel(`<div class="row spread"><h2>${esc(D.stages[s.stage])}</h2><span class="timer">${clock()}</span><b>${members.length} คน · ${members.filter(x=>D.now-x.seen<25).length} ออนไลน์</b></div><div class="row"><label>เวลา (วินาที)</label><input id="duration" type="number" min="1" max="3600" value="${s.duration}" style="width:100px">${btn('เริ่ม','start()','primary')}${btn('พัก',"control('pause')")}${btn('เล่นต่อ',"control('resume')")}${btn(s.stage===2?'เฉลย Spy':'แสดงผล / ปิดรับ',"control('reveal')")}${s.stage===6?btn('ข้อถัดไป',"control('nextquestion')"):''}</div>`)}${s.stage===0?panel(`<h2>Team Configuration</h2><div class="grid g2">${D.teams.map(t=>`<label>${esc(t.name)} · ${t.total}/${t.capacity}<input type="number" min="0" max="${t.capacity-1}" id="spy${t.id}" value="${s.spies[t.id]}"></label>`).join('')}</div><label>ลิงก์เข้าร่วม (URL จริง)<input id="joinurl" value="${esc(s.joinurl)}"></label>${btn('บันทึกการตั้งค่า','settings()','primary')}`):''}${panel(`<h2>ข้อความจากลูกค้า</h2><select id="target"><option value="-1">ทุกมกุล</option>${D.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><textarea id="clienttext" placeholder="พิมพ์ข้อความเพิ่มเติม..."></textarea>${btn('ส่งข้อความ','sendClient()','primary')}`)}${s.stage===5?panel(`<h2>Classification Board</h2>${D.classcards.map((x,i)=>`<div class="bubble">${esc(x)}<select onchange="control('classmove',{item:${i},cat:Number(this.value)})"><option value="-1">ยังไม่จัดประเภท</option>${D.cats.map((c,j)=>`<option value="${j}" ${s.classboard[i]===j?'selected':''}>${esc(c)} (${D.classCounts?.find(a=>+a.item===i&&+a.val===j)?.n||0} มกุล)</option>`).join('')}</select></div>`).join('')}`):''}${s.stage===6?panel(`<h2>ข้อ ${s.question+1}/5 · ${esc(s.questions[s.question][0])}</h2>${quizResults()}`):''}${s.stage!==6?panel(`<details><summary>แก้ชุดคำถาม Kahoot (5 ข้อ)</summary><textarea id="questions" rows="12">${esc(JSON.stringify(s.questions,null,2))}</textarea>${btn('บันทึกคำถาม','saveQuestions()')}</details>`):''}${panel(`<h2>สมาชิกและคะแนน</h2>${D.teams.map(t=>`<details><summary>${esc(t.name)} · ${t.total}/${t.capacity} · ${t.score} คะแนน</summary>${members.filter(m=>+m.team===+t.id).map(m=>`<div>${esc(m.name)} · ${m.score}${s.stage>0&&+m.spy?' · SPY':''}${s.stage===2?' · '+(D.voteCounts?.find(v=>+v.val===+m.id)?.n||0)+' โหวต':''}</div>`).join('')}</details>`).join('')}`)}${panel('<h2>กระดานไอเดีย / Requirement</h2>'+'<div id="adminposts">'+posts('idea')+posts('req')+'</div>')}${panel(`<h2>สรุปบทเรียน</h2><textarea id="summary" rows="5">${esc(s.summary)}</textarea>${btn('บันทึกสรุป','saveSummary()')}`)}${panel(btn('ล้างข้อมูลทั้ง Workshop','resetAll()'))}</section></div></main>`}
 async function login(){let p=$('password').value;await act(D.setup?'setup':'login',{password:p})}function goStage(i){if(i===D.s.stage)return;if(confirm('เปลี่ยนกิจกรรมเป็น '+D.stages[i]+' ?'))control('stage',{stage:i})}function start(){control('start',{duration:Number($('duration').value)})}function settings(){control('settings',{spies:D.teams.map(t=>Number($('spy'+t.id).value)),joinurl:$('joinurl').value})}async function sendClient(){let x=$('clienttext').value;if(await control('client',{team:Number($('target').value),body:x})){$('clienttext').value='';render()}}function saveSummary(){control('summary',{body:$('summary').value})}function saveQuestions(){try{control('questions',{questions:JSON.parse($('questions').value)})}catch(e){toast('JSON ไม่ถูกต้อง')}}function resetAll(){let x=prompt('พิมพ์ RESET REQ06 เพื่อล้างข้อมูลทั้งหมด');if(x==='RESET REQ06')control('reset',{confirm:x})}
 function quizResults(){let q=D.s.questions[D.s.question],ns=q[1].map((_,i)=>+(D.quizCounts?.find(x=>+x.val===i)?.n||0)),max=Math.max(1,...ns);return `<div class="bars">${ns.map((n,i)=>`<div class="barcol"><b>${n} คน</b><div class="bar" style="height:${n/max*190}px"></div><b>${'ABCD'[i]}</b></div>`).join('')}</div><div class="grid g2">${q[1].map((x,i)=>`<div class="bubble">${'ABCD'[i]} · ${esc(x)} — ${ns[i]} คน</div>`).join('')}</div><p>รวม ${ns.reduce((a,b)=>a+b,0)} คำตอบ</p>`}
-function renderProjector(){let s=D.s,b='';if(s.stage===0)b=panel(`<div class="center"><h1>WELCOME TO REQ.06 🍌</h1><p>สแกน QR Code หรือเปิดลิงก์เพื่อเข้าร่วม</p><h3>${esc(s.joinurl||location.origin+location.pathname)}</h3><p>QR Code: ใช้ฟังก์ชันสร้าง QR ของ Chrome จากลิงก์ผู้เข้าร่วม</p></div>`)+panel(rank());if(s.stage===1)b=panel('<h2>Requirement Detective</h2><p>ลูกค้าต้องการเว็บไซต์จองบริการ ให้รวบรวมข้อมูลจากสมาชิกในทีม ระวังสายลับ!</p>');if(s.stage===2)b=panel(`<h2>WHO IS THE SPY?</h2><div class="grid g3">${D.teams.map(t=>`<div class="bubble">${esc(t.name)} · ${D.voteProgress?.find(v=>+v.team===+t.id)?.n||0}/${t.total}</div>`).join('')}</div>${s.phase==='revealed'?'<h2>SPY REVEALED</h2>'+ (D.revealedSpies||[]).map(x=>`<div>${esc(teamName(x.team))} · ${esc(x.name)}</div>`).join(''):''}`);if(s.stage===3)b=panel('<h2>Team Brainstorming</h2><p>ช่วยกันคิดว่าลูกค้าต้องการอะไร และต้องถามอะไรเพิ่มเติม</p>');if(s.stage===4)b=panel(`<h2>Types of Requirements</h2><div class="grid g3">${[['Functional Requirement','ระบบต้องทำอะไร','ค้นหาสินค้าได้'],['Non-functional Requirement','ระบบทำงานดีแค่ไหน','ตอบสนองภายใน 2 วินาที'],['Constraint','ข้อจำกัด','ต้องใช้ MySQL']].map(x=>`<div class="bubble"><h3>${x[0]}</h3><p>${x[1]}</p><small>${x[2]}</small></div>`).join('')}</div>`);if(s.stage===5)b=panel(`<h2>Classification Board</h2><div class="grid g3">${D.cats.map((c,j)=>`<div><h3>${esc(c)}</h3>${D.classcards.map((x,i)=>s.classboard[i]===j?`<div class="bubble">${esc(x)}</div>`:'').join('')}</div>`).join('')}</div><h3>รออภิปราย</h3>${D.classcards.map((x,i)=>s.classboard[i]===-1?`<div class="bubble">${esc(x)}<small> · ${D.cats.map((c,j)=>['FR','NFR','CON'][j]+': '+(D.classCounts?.find(a=>+a.item===i&&+a.val===j)?.n||0)).join(' | ')}</small></div>`:'').join('')}`);if(s.stage===6)b=panel(`<small>QUESTION ${s.question+1}/5</small><h2>${esc(s.questions[s.question][0])}</h2>${(s.phase==='revealed'||s.phase==='running'&&s.deadline<=D.now)?quizResults():`<div class="grid g2">${s.questions[s.question][1].map((x,i)=>`<div class="bubble">${'ABCD'[i]} · ${esc(x)}</div>`).join('')}</div>`}`);if(s.stage===7)b=panel('<h2>Requirement Review</h2><p>ลูกค้าต้องการเว็บไซต์จองบริการ รวบรวมคำพูดลูกค้า สกัด Requirement และระบุสิ่งที่ต้องถามเพิ่ม</p>');if(s.stage===8)b=panel(`<h2>Requirement Board</h2><div class="grid g2">${(D.posts||[]).map(p=>`<div class="bubble"><small>${esc(teamName(p.team))}</small><p>${esc(p.body)}</p></div>`).join('')}</div>`);if(s.stage===9)b=panel(`<h1>MISSION COMPLETE! 🍌</h1><div class="bubble">${esc(s.summary)}</div><h2>Requirement ที่รวบรวมได้</h2>${posts('req')}`);return head(D.stages[s.stage],'LIVE PROJECTOR')+`<main><div class="center timer">${s.stage>0&&s.stage<9?clock():''}</div>${b}</main>`}
-function render(){if(!D)return;let old=$('draft')?.value,focus=document.activeElement?.id;document.body.className=VIEW==='projector'?'wide projector':VIEW==='admin'?'wide':'';$('app').innerHTML=VIEW==='admin'?renderAdmin():VIEW==='projector'?renderProjector():renderParticipant();if(old&&$('draft'))$('draft').value=old;if(focus&&$(focus)&&VIEW==='participant')$(focus).focus();if(D.s.stage===1&&D.s.countdown>=D.now&&D.s.countdown-D.now<=3&&VIEW!=='admin')$('app').insertAdjacentHTML('beforeend',`<div class="overlay">${D.s.countdown-D.now||'💥'}</div>`)}
-async function refresh(force=false){if(pollBusy)return;pollBusy=true;try{let next=await api('state');let changed=!D||next.s.stage!==D.s.stage||next.s.phase!==D.s.phase||next.s.question!==D.s.question;D=next;let focused=document.activeElement?.tagName;let editing=['INPUT','TEXTAREA','SELECT'].includes(focused);if(changed||force||!editing&&!(VIEW==='admin'&&(formDirty||document.querySelector('details[open]')))){render();if(changed||force)formDirty=false}else{document.querySelectorAll('.timer').forEach(e=>e.textContent=clock());if($('postlist'))$('postlist').innerHTML=posts(D.s.stage===3?'idea':'req')}}catch(e){toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · '+e.message)}finally{pollBusy=false}}
+
+const QRLocal=(()=>{const modules={'./QR8bitByte':function(module,exports,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+},'./QRBitBuffer':function(module,exports,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+},'./QRErrorCorrectLevel':function(module,exports,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+},'./QRMaskPattern':function(module,exports,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+},'./QRMath':function(module,exports,require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+},'./QRMode':function(module,exports,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+},'./QRPolynomial':function(module,exports,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+},'./QRRSBlock':function(module,exports,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+},'./QRUtil':function(module,exports,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+},'./index':function(module,exports,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+}},cache={};function req(k){if(!cache[k]){let m={exports:{}};cache[k]=m;modules[k](m,m.exports,req)}return cache[k].exports}return req('./index')})();
+let qrCache={};function qrSvg(url){if(qrCache[url])return qrCache[url];try{let q=new QRLocal(-1,1);q.addData(url);q.make();let n=q.getModuleCount(),p='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x+4} ${y+4}h1v1h-1z`;return qrCache[url]=`<svg role="img" aria-label="QR Code" viewBox="0 0 ${n+8} ${n+8}" style="width:230px;max-width:100%;background:white" shape-rendering="crispEdges"><path fill="#000" d="${p}"/></svg>`}catch(e){return 'URL ยาวเกินไป'}}
+function renderProjector(){let s=D.s,b='';if(s.stage===0)b=panel(`<div class="center"><h1>WELCOME TO REQ.06 🍌</h1><p>สแกน QR Code หรือเปิดลิงก์เพื่อเข้าร่วม</p><h3>${esc(s.joinurl||location.origin+location.pathname)}</h3><div>${qrSvg(s.joinurl||location.origin+location.pathname)}</div><small>${s.joinurl?'สแกนเพื่อเข้าร่วม':'Admin ต้องตั้ง URL ที่มือถือเข้าถึงได้ก่อนใช้งานจริง'}</small></div>`)+panel(rank());if(s.stage===1)b=panel('<h2>Requirement Detective</h2><p>ลูกค้าต้องการเว็บไซต์จองบริการ ให้รวบรวมข้อมูลจากสมาชิกในทีม ระวังสายลับ!</p>');if(s.stage===2)b=panel(`<h2>WHO IS THE SPY?</h2><div class="grid g3">${D.teams.map(t=>`<div class="bubble">${esc(t.name)} · ${D.voteProgress?.find(v=>+v.team===+t.id)?.n||0}/${t.total}</div>`).join('')}</div>${s.phase==='revealed'?'<h2>SPY REVEALED</h2>'+ (D.revealedSpies||[]).map(x=>`<div>${esc(teamName(x.team))} · ${esc(x.name)}</div>`).join(''):''}`);if(s.stage===3)b=panel('<h2>Team Brainstorming</h2><p>ไอเดียที่ได้รับอนุมัติจาก Admin</p>'+posts('idea'));if(s.stage===4)b=panel(`<h2>Types of Requirements</h2><div class="grid g3">${[['Functional Requirement','ระบบต้องทำอะไร','ค้นหาสินค้าได้'],['Non-functional Requirement','ระบบทำงานดีแค่ไหน','ตอบสนองภายใน 2 วินาที'],['Constraint','ข้อจำกัด','ต้องใช้ MySQL']].map(x=>`<div class="bubble"><h3>${x[0]}</h3><p>${x[1]}</p><small>${x[2]}</small></div>`).join('')}</div>`);if(s.stage===5)b=panel(`<h2>Classification Board</h2><div class="grid g3">${D.cats.map((c,j)=>`<div><h3>${esc(c)}</h3>${D.classcards.map((x,i)=>s.classboard[i]===j?`<div class="bubble">${esc(x)}</div>`:'').join('')}</div>`).join('')}</div><h3>รออภิปราย</h3>${D.classcards.map((x,i)=>s.classboard[i]===-1?`<div class="bubble">${esc(x)}<small> · ${D.cats.map((c,j)=>['FR','NFR','CON'][j]+': '+(D.classCounts?.find(a=>+a.item===i&&+a.val===j)?.n||0)).join(' | ')}</small></div>`:'').join('')}`);if(s.stage===6)b=panel(`<small>QUESTION ${s.question+1}/5</small><h2>${esc(s.questions[s.question][0])}</h2>${(s.phase==='revealed'||s.phase==='running'&&s.deadline<=D.now)?quizResults():`<div class="grid g2">${s.questions[s.question][1].map((x,i)=>`<div class="bubble">${'ABCD'[i]} · ${esc(x)}</div>`).join('')}</div>`}`);if(s.stage===7)b=panel('<h2>Requirement Review</h2><p>ลูกค้าต้องการเว็บไซต์จองบริการ รวบรวมคำพูดลูกค้า สกัด Requirement และระบุสิ่งที่ต้องถามเพิ่ม</p>');if(s.stage===8)b=panel(`<h2>Requirement Board</h2><div class="grid g2">${(D.posts||[]).filter(p=>p.kind==='req').map(p=>`<div class="bubble"><small>${esc(teamName(p.team))}</small><p>${esc(p.body)}</p></div>`).join('')}</div>`);if(s.stage===9)b=panel(`<small>THE HEART OF REQUIREMENTS ENGINEERING</small><h1>เข้าใจให้ตรงกัน ก่อนลงมือสร้าง</h1><div class="bubble">${esc(s.summary||'ความต้องการที่ดี ไม่ใช่แค่สิ่งที่ลูกค้าพูด แต่คือสิ่งที่ทุกฝ่ายเข้าใจตรงกัน')}</div><div class="grid g2"><div class="bubble">ฟังและถาม เพื่อค้นหาความต้องการจริง</div><div class="bubble">จำแนกสิ่งที่ระบบต้องทำ คุณภาพ และข้อจำกัด</div><div class="bubble">ลดความกำกวมด้วยการสื่อสาร</div><div class="bubble">ตรวจสอบและยืนยันความเข้าใจร่วมกัน</div></div>`);return head(D.stages[s.stage],'LIVE PROJECTOR')+`<main><div class="center timer">${s.stage>0&&s.stage<9?clock():''}</div>${b}</main>`}
+function render(){if(!D)return;let old=$('draft')?.value,chat=$('chatdraft')?.value,focus=document.activeElement?.id;document.body.className=VIEW==='projector'?'wide projector':VIEW==='admin'?'wide':'';$('app').innerHTML=VIEW==='admin'?renderAdmin():VIEW==='projector'?renderProjector():renderParticipant();if(old&&$('draft'))$('draft').value=old;if(chat&&$('chatdraft'))$('chatdraft').value=chat;if(focus&&$(focus)&&VIEW==='participant')$(focus).focus();if(D.s.stage===1&&D.s.countdown>=D.now&&D.s.countdown-D.now<=3&&VIEW!=='admin')$('app').insertAdjacentHTML('beforeend',`<div class="overlay">${D.s.countdown-D.now||'💥'}</div>`)}
+async function refresh(force=false){if(pollBusy)return;pollBusy=true;try{let next=await api('state');let changed=!D||next.s.stage!==D.s.stage||next.s.phase!==D.s.phase||next.s.question!==D.s.question;D=next;let focused=document.activeElement?.tagName;let editing=['INPUT','TEXTAREA','SELECT'].includes(focused);if(changed||force||!editing&&!(VIEW==='admin'&&(formDirty||document.querySelector('details[open]')))){render();if(changed||force)formDirty=false}else{document.querySelectorAll('.timer').forEach(e=>e.textContent=clock());if($('postlist'))$('postlist').innerHTML=posts(D.s.stage===3?'idea':'req');if($('reviewchat'))$('reviewchat').innerHTML=posts('reviewchat');if($('clientnotice'))$('clientnotice').innerHTML=client();if($('adminposts'))$('adminposts').innerHTML=posts('idea')+posts('req')}}catch(e){toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · '+e.message)}finally{pollBusy=false}}
 document.addEventListener('input',e=>{if(VIEW==='admin')formDirty=true});setInterval(()=>refresh(),1000);setInterval(flush,400);refresh(true);
 </script></body></html>
