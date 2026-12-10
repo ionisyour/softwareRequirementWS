@@ -1,0 +1,20 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Database backups
+*.sql
+*.sql.gz
+*.sqlite
+*.db
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db
