@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Banana Pop Cat — REQ.06 Software Requirements Workshop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #F4F6FA;
+      --bg-card: #FFFFFF;
+      --border-soft: #E5EAF2;
+      --navy-900: #0B1B3D;
+      --navy-800: #152C5B;
+      --blue-600: #1D4ED8;
+      --blue-100: #EBF2FF;
+      --banana-500: #F59E0B;
+      --banana-400: #FACC15;
+      --banana-300: #FDE047;
+      --banana-100: #FEF9E7;
+      --banana-50: #FFFDF5;
+      --pink-500: #EC4899;
+      --pink-100: #FCE7F3;
+      --green-600: #16A34A;
+      --green-100: #DCFCE7;
+      --red-600: #DC2626;
+      --red-100: #FEE2E2;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Prompt', 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ================= PROTOTYPE SWITCHER BAR ================= */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+      background: var(--navy-900);
+      color: #FFFFFF;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 3px solid var(--banana-400);
+      font-size: 13px;
+    }
+
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .proto-badge {
+      background: var(--banana-400);
+      color: var(--navy-900);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .role-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: #CBD5E1;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .role-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .role-btn.active {
+      background: var(--banana-400);
+      color: var(--navy-900);
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(250, 204, 21, 0.35);
+    }
+
+    .proto-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .proto-mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .proto-mini-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* ================= VIEW CONTAINERS ================= */
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* ================= PARTICIPANT (MOBILE-FIRST FRAME) ================= */
+    .participant-wrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 50px);
+      background: var(--bg-page);
+      padding-bottom: 28px;
+    }
+
+    @media (min-width: 540px) {
+      .participant-wrapper {
+        margin: 16px auto;
+        min-height: 820px;
+        border-radius: 28px;
+        border: 6px solid var(--navy-900);
+        box-shadow: 0 20px 50px rgba(11, 27, 61, 0.16);
+        overflow: hidden;
+      }
+    }
+
+    .app-header {
+      background: #FFFFFF;
+      padding: 16px 18px 14px;
+      border-bottom: 3px solid var(--banana-400);
+    }
+
+    .app-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .eyebrow-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--blue-600);
+      text-transform: uppercase;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-pill-btn {
+      border: 1px solid var(--border-soft);
+      background: #FFFFFF;
+      color: var(--text-muted);
+      border-radius: 10px;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .code-pill {
+      background: var(--blue-100);
+      color: var(--blue-600);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 10px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy-900);
+      line-height: 1.2;
+    }
+
+    .app-subtitle {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .p-screen {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .p-screen.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Buttons & Inputs */
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-main);
+      background: #FFFFFF;
+      transition: border-color 0.15s;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--blue-600);
+    }
+
+    .textarea-field {
+      width: 100%;
+      min-height: 92px;
+      padding: 11px 13px;
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+      resize: vertical;
+    }
+
+    .textarea-field:focus {
+      outline: none;
+      border-color: var(--blue-600);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      background: var(--navy-900);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--navy-800);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-banana {
+      width: 100%;
+      border: 2px solid #EAB308;
+      background: var(--banana-400);
+      color: var(--navy-900);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(250, 204, 21, 0.35);
+    }
+
+    .btn-banana:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-banana:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Mokul Selection List */
+    .mokul-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mokul-option {
+      border: 2px solid var(--border-soft);
+      background: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mokul-option:hover {
+      border-color: #CBD5E1;
+    }
+
+    .mokul-option.selected {
+      border-color: var(--banana-500);
+      background: var(--banana-100);
+    }
+
+    /* Horizontal Leaderboard (Strictly Horizontal Bars - Never Overflow) */
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lb-row {
+      background: #F8FAFC;
+      border: 1.5px solid transparent;
+      border-radius: 13px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .lb-row.rank-1 {
+      background: var(--banana-100);
+      border-color: var(--banana-300);
+    }
+
+    .lb-row.my-team {
+      border-color: var(--blue-600);
+    }
+
+    .lb-medal {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      background: #E2E8F0;
+      color: #475569;
+    }
+
+    .lb-row.rank-1 .lb-medal {
+      background: var(--banana-400);
+      color: var(--navy-900);
+    }
+
+    .lb-row.rank-2 .lb-medal {
+      background: #CBD5E1;
+      color: #1E293B;
+    }
+
+    .lb-row.rank-3 .lb-medal {
+      background: #FED7AA;
+      color: #9A3412;
+    }
+
+    .lb-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .lb-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-score {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--blue-600);
+      flex-shrink: 0;
+    }
+
+    .lb-bar-track {
+      width: 100%;
+      height: 7px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .lb-bar-fill {
+      height: 100%;
+      background: #94A3B8;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .lb-row.rank-1 .lb-bar-fill {
+      background: linear-gradient(90deg, #F59E0B, #FACC15);
+    }
+
+    .lb-row.rank-2 .lb-bar-fill {
+      background: #64748B;
+    }
+
+    .lb-row.rank-3 .lb-bar-fill {
+      background: #EA580C;
+    }
+
+    .lb-rank-num {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .lb-row.rank-1 .lb-rank-num {
+      color: #D97706;
+    }
+
+    /* ================= BANANA POP CAT GAME ARENA ================= */
+    .pop-arena {
+      position: relative;
+      background: linear-gradient(180deg, #FEF9E7 0%, #FDF2C5 100%);
+      border: 2px solid var(--banana-300);
+      border-radius: 18px;
+      padding: 14px 12px 16px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      overflow: hidden;
+    }
+
+    .pop-arena-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #B45309;
+      margin-bottom: 4px;
+    }
+
+    .banana-cat-stage {
+      position: relative;
+      width: 195px;
+      height: 195px;
+      margin: 2px auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .banana-cat-stage.popped {
+      transform: scale(0.91) translateY(4px) rotate(-2deg);
+    }
+
+    .cat-mouth-open {
+      display: none;
+    }
+
+    .banana-cat-stage.popped .cat-mouth-closed {
+      display: none;
+    }
+
+    .banana-cat-stage.popped .cat-mouth-open {
+      display: block;
+    }
+
+    .floating-plus {
+      position: absolute;
+      font-size: 22px;
+      font-weight: 900;
+      color: #D97706;
+      text-shadow: 0 2px 0 #FFFFFF, 0 0 8px rgba(250, 204, 21, 0.8);
+      pointer-events: none;
+      animation: floatUp 0.65s ease-out forwards;
+      z-index: 20;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.8);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -36px) scale(1.18);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -68px) scale(0.95);
+      }
+    }
+
+    /* ================= COUNTDOWN & BANANA EXPLOSION OVERLAY ================= */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 8888;
+      background: radial-gradient(circle at center, #1E3A8A 0%, #0B1B3D 100%);
+      color: #FFFFFF;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    .countdown-num {
+      font-size: 130px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--banana-400);
+      text-shadow: 0 10px 30px rgba(250, 204, 21, 0.5);
+      animation: popScale 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .explosion-burst {
+      font-size: 86px;
+      line-height: 1.1;
+      animation: explodeZoom 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popScale {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes explodeZoom {
+      0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+      60% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* ================= CLIENT MESSAGE BANNER ================= */
+    .client-alert-box {
+      background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
+      border: 2px solid #FB7185;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      animation: slideDown 0.3s ease;
+    }
+
+    .client-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #E11D48;
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= SECRET CLUE & SPY CARD ================= */
+    .clue-card {
+      background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+      border: 2px dashed #2563EB;
+      border-radius: var(--radius-md);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+
+    .spy-card {
+      background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);
+      color: #FFFFFF;
+      border: 2px solid #818CF8;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* ================= CHIP SELECTORS ================= */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      border: 1.5px solid var(--border-soft);
+      background: #F8FAFC;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .chip-btn.active {
+      background: var(--blue-100);
+      border-color: var(--blue-600);
+      color: var(--blue-600);
+      font-weight: 700;
+    }
+
+    /* ================= ADMIN DASHBOARD ================= */
+    .admin-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+    }
+
+    .admin-header {
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-bottom: 4px solid var(--banana-400);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .admin-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ctrl-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ctrl-btn {
+      border: 1.5px solid var(--border-soft);
+      background: #FFFFFF;
+      color: var(--navy-900);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.12s;
+    }
+
+    .ctrl-btn:hover {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--green-600);
+      border-color: var(--green-600);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn.warn {
+      background: var(--banana-400);
+      border-color: #EAB308;
+      color: var(--navy-900);
+    }
+
+    .ctrl-btn.danger {
+      background: var(--red-600);
+      border-color: var(--red-600);
+      color: #FFFFFF;
+    }
+
+    .timer-box {
+      background: var(--navy-900);
+      color: var(--banana-400);
+      font-size: 30px;
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 14px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+
+    .pres-mode-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pres-mode-btn {
+      border: 2px solid var(--border-soft);
+      background: #F8FAFC;
+      color: var(--navy-900);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pres-mode-btn.active {
+      background: var(--blue-100);
+      border-color: var(--blue-600);
+      color: var(--blue-600);
+    }
+
+    .submission-item {
+      border: 1px solid var(--border-soft);
+      background: #F8FAFC;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-blue { background: var(--blue-100); color: var(--blue-600); }
+    .badge-yellow { background: var(--banana-100); color: #B45309; border: 1px solid var(--banana-300); }
+    .badge-green { background: var(--green-100); color: var(--green-600); }
+    .badge-red { background: var(--red-100); color: var(--red-600); }
+
+    /* ================= PRESENTATION PROJECTOR SCREEN ================= */
+    .pres-screen {
+      min-height: calc(100vh - 50px);
+      background: linear-gradient(160deg, #0B1B3D 0%, #132A5E 55%, #0F234B 100%);
+      color: #FFFFFF;
+      padding: 26px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pres-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--banana-400);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+    }
+
+    .pres-timer {
+      background: var(--banana-400);
+      color: var(--navy-900);
+      font-size: 42px;
+      font-weight: 900;
+      padding: 8px 26px;
+      border-radius: 18px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 6px 24px rgba(250, 204, 21, 0.35);
+    }
+
+    .pres-main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 26px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .pres-main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pres-card {
+      background: rgba(255, 255, 255, 0.97);
+      color: var(--text-main);
+      border-radius: 26px;
+      padding: 28px 32px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pres-heading {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--navy-900);
+      margin: 6px 0 14px;
+      line-height: 1.25;
+    }
+
+    .pres-body-text {
+      font-size: 20px;
+      line-height: 1.55;
+      color: #1E293B;
+    }
+
+    .pres-task-box {
+      background: var(--banana-100);
+      border-left: 6px solid var(--banana-500);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-top: 18px;
+      font-size: 19px;
+    }
+
+    .pres-client-banner {
+      background: #FFE4E6;
+      border: 3px solid #F43F5E;
+      border-radius: 18px;
+      padding: 18px 22px;
+      margin-top: 16px;
+      color: #881337;
+    }
+
+    .pres-footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #CBD5E1;
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 11px;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--blue-600);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= PROTOTYPE CONTROL & ROLE BAR ================= -->
+  <div class="proto-bar">
+    <div class="proto-brand">
+      <span>🍌 Banana Pop Cat</span>
+      <span class="proto-badge">REQ.06 PROTOTYPE</span>
+    </div>
+
+    <div class="role-tabs">
+      <button class="role-btn active" id="tab-participant" onclick="switchRoleView('participant')">
+        📱 Participant (ผู้เข้าร่วม)
+      </button>
+      <button class="role-btn" id="tab-admin" onclick="switchRoleView('admin')">
+        🎛️ Admin (ผู้ควบคุม)
+      </button>
+      <button class="role-btn" id="tab-presentation" onclick="switchRoleView('presentation')">
+        📽️ Presentation (จอโปรเจกเตอร์)
+      </button>
+    </div>
+
+    <div class="proto-actions">
+      <button class="proto-mini-btn" onclick="openNewTabRole('presentation')" title="เปิดจอ Presentation ในแท็บใหม่เพื่อทดสอบซิงก์">
+        ↗ เปิดจอใหญ่ (แท็บใหม่)
+      </button>
+      <button class="proto-mini-btn" onclick="resetPrototypeState()" title="รีเซ็ตข้อมูล Prototype ทั้งหมด">
+        🔄 รีเซ็ตระบบ
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= COUNTDOWN & BANANA EXPLOSION OVERLAY ================= -->
+  <div class="countdown-overlay" id="countdownOverlay">
+    <div id="countdownStageContent">
+      <div style="font-size:18px; font-weight:700; letter-spacing:1px; color:#FDE047; margin-bottom:12px;">
+        REQ.06 · WORKSHOP กำลังจะเริ่ม!
+      </div>
+      <div class="countdown-num" id="countdownNumber">3</div>
+      <div style="font-size:16px; color:#CBD5E1; margin-top:16px;">เตรียมตัวให้พร้อม ทีมพัฒนาซอฟต์แวร์!</div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW A: PARTICIPANT (MOBILE-FIRST EXPERIENCE)                         -->
+  <!-- ===================================================================== -->
+  <div class="view-section active" id="view-participant">
+    <div class="participant-wrapper">
+      <!-- App Top Header -->
+      <header class="app-header">
+        <div class="app-header-top">
+          <span class="eyebrow-tag">REQ.06 · CONTROL ROOM</span>
+          <div class="header-badges">
+            <button class="icon-pill-btn" id="soundToggleBtn" onclick="toggleSound()" title="เปิด/ปิดเสียง">🔊</button>
+            <span class="code-pill">REQ606</span>
+          </div>
+        </div>
+        <h1 class="app-title">Software Requirement</h1>
+        <p class="app-subtitle">รวมพลังกล้วย เก็บคะแนนไปด้วยกัน!</p>
+      </header>
+
+      <!-- PAGE 1: WELCOME — ตั้งชื่อเล่น -->
+      <section class="p-screen active" id="p-page-welcome">
+        <div class="card" style="text-align:center; padding: 24px 18px;">
+          <div style="display:inline-block; background:var(--banana-100); border:1.5px solid var(--banana-300); color:#B45309; font-size:12px; font-weight:800; padding:4px 12px; border-radius:999px; margin-bottom:10px;">
+            🍌 BANANA POP CAT WORKSHOP
+          </div>
+
+          <!-- Banana Cat SVG Mascot -->
+          <div style="width:165px; height:165px; margin:4px auto 10px;">
+            <svg viewBox="0 0 220 220" width="100%" height="100%">
+              <ellipse cx="110" cy="202" rx="52" ry="10" fill="rgba(180,83,9,0.16)"/>
+              <!-- Banana Peel Body -->
+              <path d="M110 18 C75 45, 58 105, 65 175 C72 192, 148 192, 155 175 C162 105, 145 45, 110 18 Z" fill="#FACC15" stroke="#B45309" stroke-width="4.5"/>
+              <!-- Banana Stem -->
+              <path d="M104 18 L108 6 L116 8 L114 19 Z" fill="#78350F"/>
+              <!-- Peel Flaps -->
+              <path d="M67 88 C45 98, 42 126, 63 132" fill="#FDE047" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+              <path d="M153 88 C175 98, 178 126, 157 132" fill="#FDE047" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+              <!-- Cat Face Opening -->
+              <circle cx="110" cy="96" r="36" fill="#FFFBEB" stroke="#B45309" stroke-width="3.5"/>
+              <!-- Cat Ears -->
+              <polygon points="82,72 88,52 102,64" fill="#FDE68A" stroke="#B45309" stroke-width="3"/>
+              <polygon points="138,72 132,52 118,64" fill="#FDE68A" stroke="#B45309" stroke-width="3"/>
+              <!-- Eyes -->
+              <circle cx="96" cy="92" r="4.5" fill="#1E293B"/>
+              <circle cx="124" cy="92" r="4.5" fill="#1E293B"/>
+              <circle cx="94.5" cy="90.5" r="1.5" fill="#FFFFFF"/>
+              <circle cx="122.5" cy="90.5" r="1.5" fill="#FFFFFF"/>
+              <!-- Cheeks -->
+              <ellipse cx="86" cy="102" rx="6" ry="3.5" fill="#FDA4AF"/>
+              <ellipse cx="134" cy="102" rx="6" ry="3.5" fill="#FDA4AF"/>
+              <!-- Cute Cat Mouth -->
+              <path d="M103 102 Q106.5 107 110 102 Q113.5 107 117 102" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+              <!-- Star Belly Badge -->
+              <polygon points="110,146 114,155 124,156 116,162 118,172 110,166 102,172 104,162 96,156 106,155" fill="#F59E0B"/>
+            </svg>
+          </div>
+
+          <h2 style="margin:0 0 6px; font-size:20px; color:var(--navy-900);">ยินดีต้อนรับสู่ห้องปฏิบัติการ REQ.06!</h2>
+          <p style="margin:0 0 18px; font-size:13.5px; color:var(--text-muted); line-height:1.5;">
+            สวมบทบาททีมพัฒนาซอฟต์แวร์ แข่งขันเก็บคะแนนกับมกุล และร่วมสกัดความต้องการซอฟต์แวร์จากลูกค้าจริง
+          </p>
+
+          <div style="text-align:left; margin-bottom:14px;">
+            <label style="display:block; font-size:13px; font-weight:700; color:var(--navy-900); margin-bottom:6px;">
+              1. ตั้งชื่อเล่นของคุณ (Nickname)
+            </label>
+            <input type="text" id="welcomeNicknameInput" class="input-field" placeholder="เช่น เชฟบ๊ะ, น้องกล้วย, บีม..." maxlength="20" oninput="validateWelcomeInput()" onkeydown="if(event.key==='Enter') goToJoinMokul()" />
+            <p class="helper-text">* ไม่ต้องสมัครสมาชิก กรอกชื่อเล่นแล้วเข้าร่วมมกุลได้ทันที</p>
+          </div>
+
+          <button class="btn-banana" id="welcomeNextBtn" onclick="goToJoinMokul()" disabled>
+            ยืนยันชื่อเล่น และไปเลือกมกุล →
+          </button>
+        </div>
+      </section>
+
+      <!-- PAGE 2: JOIN MOKUL — เข้าร่วมมกุล -->
+      <section class="p-screen" id="p-page-join">
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">🍌 เลือกเข้าร่วมมกุล (Team)</h2>
+            <span class="badge badge-blue" id="joinPlayerBadge">ผู้เล่น: -</span>
+          </div>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--text-muted);">
+            เลือกมกุลที่มีอยู่เพื่อรวมพลังเก็บคะแนน หรือตั้งชื่อมกุลใหม่ของทีมคุณ
+          </p>
+
+          <div class="mokul-list" id="joinMokulList">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div style="border-top:1px dashed var(--border-soft); padding-top:12px; margin-top:8px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--navy-900); cursor:pointer; margin-bottom:8px;">
+              <input type="radio" name="mokulMode" id="modeCreateMokul" value="create" onchange="toggleMokulMode('create')" />
+              <span>+ สร้าง / ตั้งชื่อมกุลใหม่</span>
+            </label>
+            <div id="createMokulBox" style="display:none; margin-bottom:12px;">
+              <input type="text" id="newMokulNameInput" class="input-field" placeholder="กรอกชื่อมกุลใหม่ เช่น มกุลกล้วยหอม..." maxlength="24" oninput="validateJoinMokul()" />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="ctrl-btn" style="width:36%;" onclick="backToWelcome()">← แก้ชื่อเล่น</button>
+            <button class="btn-banana" style="width:64%;" id="confirmJoinBtn" onclick="confirmJoinMokul()" disabled>
+              เข้าร่วมมกุลเลย! 🍌
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: BANANA POP CAT — เกมจิ้มแมวกล้วย & LEADERBOARD -->
+      <section class="p-screen" id="p-page-game">
+        <!-- Leaderboard Card -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">🏆 อันดับคะแนนทีม</h2>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="icon-pill-btn" id="toggleAllTeamsBtn" onclick="toggleShowAllTeams()">ดูทั้งหมด</button>
+              <span style="font-size:11.5px; font-weight:800; color:var(--blue-600);" id="lbScopeLabel">TOP 3</span>
+            </div>
+          </div>
+          <div class="lb-list" id="participantLeaderboard">
+            <!-- Horizontal bars rendered by JS -->
+          </div>
+          <div style="text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:10px;" id="myTeamRankSummary">
+            อันดับคะแนนรวมของทุกทีม
+          </div>
+        </div>
+
+        <!-- Your Team Card -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div class="eyebrow-tag" style="margin-bottom:2px;">YOUR TEAM</div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:20px; font-weight:800; color:var(--navy-900);" id="myTeamNameDisplay">มกุลหด</span>
+                <button class="icon-pill-btn" style="background:var(--blue-100); color:var(--blue-600); border:none;" onclick="promptRenameMokul()">✏️ แก้ไขชื่อทีม</button>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--text-muted);">คะแนนรวมทีม</div>
+              <div style="font-size:26px; font-weight:800; color:var(--blue-600); line-height:1.1;" id="myTeamTotalScore">0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-soft);">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
+              <span style="font-weight:700; color:var(--navy-900);">🍌 สมาชิกในทีม</span>
+              <span style="font-weight:700; color:var(--green-600);" id="teamOnlineCount">● 1 กล้วยออนไลน์</span>
+            </div>
+            <div id="teamMembersStrip" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:2px;">
+              <!-- Members rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Warm-up Game: Banana Pop Cat -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title-row">
+            <div>
+              <div class="eyebrow-tag">WARM-UP GAME</div>
+              <h2 class="card-title" style="font-size:17px;">กดแมวกล้วย!</h2>
+              <p style="margin:0; font-size:12px; color:var(--text-muted);">แตะน้องแมวรัว ๆ ช่วยทีมเก็บคะแนนเลย</p>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="code-pill" id="myPersonalTapsBadge">คุณกด 0</span>
+              <span class="badge badge-yellow">+1 POINT</span>
+            </div>
+          </div>
+
+          <div class="pop-arena" id="bananaPopArena" onpointerdown="handleBananaPop(event)">
+            <div class="pop-arena-header">
+              <span>BANANA CAT</span>
+              <span style="font-size:13px; color:var(--navy-900);">แมวกล้วย</span>
+              <span>TAP!</span>
+            </div>
+
+            <div class="banana-cat-stage" id="bananaCatStage">
+              <svg viewBox="0 0 220 220" width="190" height="190">
+                <ellipse cx="110" cy="202" rx="54" ry="10" fill="rgba(180,83,9,0.18)"/>
+                <!-- Banana Peel Body -->
+                <path d="M110 16 C73 44, 56 104, 63 176 C70 194, 150 194, 157 176 C164 104, 147 44, 110 16 Z" fill="#FACC15" stroke="#B45309" stroke-width="4.5"/>
+                <path d="M104 16 L108 5 L116 7 L114 17 Z" fill="#78350F"/>
+                <!-- Arms -->
+                <path d="M65 88 C42 98, 40 128, 62 134" fill="#FDE047" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+                <path d="M155 88 C178 98, 180 128, 158 134" fill="#FDE047" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+                <!-- Face -->
+                <circle cx="110" cy="96" r="37" fill="#FFFBEB" stroke="#B45309" stroke-width="3.5"/>
+                <!-- Ears -->
+                <polygon points="81,72 87,51 102,64" fill="#FDE68A" stroke="#B45309" stroke-width="3"/>
+                <polygon points="139,72 133,51 118,64" fill="#FDE68A" stroke="#B45309" stroke-width="3"/>
+                <!-- Eyes -->
+                <circle cx="95" cy="90" r="4.8" fill="#1E293B"/>
+                <circle cx="125" cy="90" r="4.8" fill="#1E293B"/>
+                <circle cx="93.5" cy="88.5" r="1.6" fill="#FFFFFF"/>
+                <circle cx="123.5" cy="88.5" r="1.6" fill="#FFFFFF"/>
+                <!-- Blushing Cheeks -->
+                <ellipse cx="84" cy="101" rx="6.5" ry="3.8" fill="#FDA4AF"/>
+                <ellipse cx="136" cy="101" rx="6.5" ry="3.8" fill="#FDA4AF"/>
+
+                <!-- CLOSED MOUTH STATE -->
+                <g class="cat-mouth-closed">
+                  <path d="M103 102 Q106.5 107 110 102 Q113.5 107 117 102" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                </g>
+
+                <!-- POPPED OPEN MOUTH STATE -->
+                <g class="cat-mouth-open">
+                  <ellipse cx="110" cy="109" rx="13" ry="15" fill="#BE123C" stroke="#1E293B" stroke-width="3"/>
+                  <ellipse cx="110" cy="116" rx="8" ry="6" fill="#FB7185"/>
+                </g>
+
+                <!-- Star Badge -->
+                <polygon points="110,147 114,156 124,157 116,163 118,173 110,167 102,173 104,163 96,157 106,156" fill="#F59E0B"/>
+              </svg>
+            </div>
+
+            <div style="font-size:14px; font-weight:800; color:#B45309;">
+              แตะน้องแมวเลย! งับ งับ งับ!
+            </div>
+            <div style="font-size:11px; color:#92400E; margin-top:2px;">
+              รอแอดมินกดเริ่มกิจกรรม · คะแนนจะหยุดสะสมเมื่อเริ่ม Workshop
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 5: WORKSHOP ACTIVITIES (1/5 - 5/5) -->
+      <section class="p-screen" id="p-page-workshop">
+        <!-- Activity Progress & Team Info Bar (No Timer on Participant Screen per Rule 11) -->
+        <div class="card" style="padding:12px 14px; background:var(--navy-900); color:#FFFFFF;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:var(--banana-400);" id="pActStepBadge">กิจกรรมที่ 1 / 5</div>
+              <div style="font-size:15px; font-weight:800;" id="pActTitle">รับโปรเจกต์จากลูกค้า</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:#CBD5E1;" id="pActTeamTag">มกุลหด</div>
+              <div style="font-size:14px; font-weight:800; color:var(--banana-400);" id="pActTeamScore">0 pts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic CLIENT Message Alert (Appears when Admin sends CLIENT message) -->
+        <div id="pClientMessageArea"></div>
+
+        <!-- Paused / Ended Banner -->
+        <div id="pStatusNoticeArea"></div>
+
+        <!-- Dynamic Activity Form Container -->
+        <div class="card" id="pActivityFormCard">
+          <!-- Rendered dynamically per activity 1..5 -->
+        </div>
+
+        <!-- Submission Status Card -->
+        <div class="card" style="padding:12px 14px; background:#F8FAFC;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12.5px; font-weight:700; color:var(--navy-900);">สถานะการส่งคำตอบของทีม</span>
+            <span id="pSubmissionStatusBadge" class="badge badge-yellow">⏳ รอส่งคำตอบ</span>
+          </div>
+          <p class="helper-text" id="pSubmissionDetailText">ดูโจทย์และสถานการณ์บนหน้าจอ Presentation แล้วร่วมกันตอบจากมือถือ</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW B: ADMIN CONTROL ROOM (ผู้ควบคุมกิจกรรมเท่านั้น)                   -->
+  <!-- ===================================================================== -->
+  <div class="view-section" id="view-admin">
+    <div class="admin-container">
+      <div class="admin-header">
+        <div>
+          <span class="eyebrow-tag">ADMIN CONTROL CENTER · ห้ามฉายหน้านี้ขึ้นโปรเจกเตอร์</span>
+          <h1 class="app-title" style="font-size:24px;">🎛️ ศูนย์ควบคุมกิจกรรม REQ.06 Workshop</h1>
+          <p class="app-subtitle">ควบคุมลำดับกิจกรรม ส่งข้อความในนาม CLIENT ตรวจคำตอบ และเลือกหน้าจอแสดงผลบน Presentation</p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button class="ctrl-btn" onclick="seedDemoClassroom()" style="background:var(--blue-100); border-color:var(--blue-600); color:var(--blue-600);">
+            ✨ จำลองนักศึกษาเข้าห้อง (4 มกุล)
+          </button>
+          <div style="text-align:right;">
+            <div style="font-size:11px; font-weight:700; color:var(--text-muted);">เวลาที่เหลือ (ADMIN &amp; จอใหญ่)</div>
+            <div class="timer-box" id="adminTimerDisplay">05:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- LEFT COLUMN: Activity Controls + Presentation Display + CLIENT Messages -->
+        <div>
+          <!-- 1. Activity Control Panel -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">🕹️ ส่วนควบคุมกิจกรรม (Workshop Flow)</h2>
+              <span class="badge badge-blue" id="adminPhaseBadge">สถานะ: ช่วง Warm-up (Banana Pop Cat)</span>
+            </div>
+
+            <div style="background:#F8FAFC; border:1px solid var(--border-soft); border-radius:12px; padding:12px;">
+              <div style="font-size:12px; color:var(--text-muted); font-weight:600;">กิจกรรมปัจจุบัน:</div>
+              <div style="font-size:16px; font-weight:800; color:var(--navy-900); margin-top:2px;" id="adminCurrentActName">
+                ช่วงอุ่นเครื่อง: กดแมวกล้วยสะสมคะแนนมกุล
+              </div>
+              <div style="font-size:12.5px; color:#475569; margin-top:4px;" id="adminCurrentActSlideRef">
+                อ้างอิงสไลด์บทที่ 6: เตรียมความพร้อมทีมพัฒนาซอฟต์แวร์ (เป้าหมายรวม ~40 นาที)
+              </div>
+            </div>
+
+            <div class="ctrl-btn-grid">
+              <button class="ctrl-btn primary" onclick="adminStartWorkshop()">🚀 เริ่มกิจกรรม (Countdown)</button>
+              <button class="ctrl-btn warn" id="adminPauseResumeBtn" onclick="adminTogglePause()">⏸️ พักกิจกรรม</button>
+              <button class="ctrl-btn danger" onclick="adminEndWorkshop()">🏁 จบกิจกรรม</button>
+              <button class="ctrl-btn" onclick="adminPrevActivity()">⬅️ ย้อนกลับ</button>
+              <button class="ctrl-btn" onclick="adminNextActivity()">➡️ กิจกรรมถัดไป</button>
+              <button class="ctrl-btn" onclick="adminAddOneMinute()">⏱️ +1 นาที</button>
+            </div>
+          </div>
+
+          <!-- 2. Presentation Screen Controller -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">📽️ ควบคุมการแสดงผลบนหน้าจอ Presentation</h2>
+              <span class="badge badge-green" id="adminPresModeBadge">กำลังฉาย: โจทย์และสถานการณ์</span>
+            </div>
+            <p class="helper-text" style="margin-bottom:10px;">
+              เลือกสิ่งที่ต้องการให้แสดงบนจอโปรเจกเตอร์ใหญ่ (แอดมินเป็นผู้ควบคุมแต่เพียงผู้เดียว)
+            </p>
+            <div class="pres-mode-btns">
+              <button class="pres-mode-btn active" id="pmode-task" onclick="setPresentationMode('task')">📋 สถานการณ์ &amp; โจทย์</button>
+              <button class="pres-mode-btn" id="pmode-client" onclick="setPresentationMode('client')">💬 ข้อความ CLIENT</button>
+              <button class="pres-mode-btn" id="pmode-leaderboard" onclick="setPresentationMode('leaderboard')">🏆 Leaderboard</button>
+              <button class="pres-mode-btn" id="pmode-answer" onclick="setPresentationMode('answer')">💡 เปิดเฉลยกิจกรรม</button>
+              <button class="pres-mode-btn" id="pmode-summary" onclick="setPresentationMode('summary')">📚 สรุปเนื้อหาสไลด์</button>
+              <button class="pres-mode-btn" id="pmode-warmup" onclick="setPresentationMode('warmup')">🍌 หน้าจอ Pop Cat</button>
+            </div>
+          </div>
+
+          <!-- 3. Send Message as CLIENT -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">📨 ส่งข้อความแทรกในฐานะ CLIENT</h2>
+              <span class="badge badge-red">แสดงผู้ส่งเป็น CLIENT</span>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <select id="clientTargetTeamSelect" class="input-field" style="padding:9px 12px; font-size:13.5px;">
+                <option value="ALL">📢 ส่งถึงทุกมกุล (และขึ้นจอ Presentation)</option>
+              </select>
+            </div>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <button class="chip-btn" onclick="fillPresetClientMsg('ขอเพิ่มเงื่อนไขว่าห้องประชุมขนาดใหญ่ (> 30 คน) ต้องได้รับการอนุมัติจากเจ้าหน้าที่ก่อนทุกครั้ง')">
+                + เงื่อนไขอนุมัติห้องใหญ่
+              </button>
+              <button class="chip-btn" onclick="fillPresetClientMsg('Change Request: ขอเพิ่มระบบเช็กอินหน้าห้องด้วย QR Code ภายใน 15 นาที หากไม่เช็กอินให้ยกเลิกอัตโนมัติ')">
+                + CR เช็กอิน QR Code
+              </button>
+            </div>
+
+            <textarea id="clientMessageInput" class="textarea-field" style="min-height:70px;" placeholder="พิมพ์ข้อความจากลูกค้าแทรกระหว่างกิจกรรม..."></textarea>
+            <button class="btn-primary" style="margin-top:8px; background:#E11D48;" onclick="adminSendClientMessage()">
+              ส่งข้อความในนาม CLIENT ทันที
+            </button>
+
+            <div style="margin-top:12px;">
+              <div style="font-size:12px; font-weight:700; color:var(--navy-900); margin-bottom:6px;">ประวัติข้อความ CLIENT ที่ส่งแล้ว:</div>
+              <div id="adminClientHistoryList" style="max-height:140px; overflow-y:auto; font-size:12.5px;">
+                <div class="helper-text">ยังไม่มีข้อความที่ส่ง</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Leaderboard + Participants/Spy Status + Team Submissions -->
+        <div>
+          <!-- 4. Live Leaderboard -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">🏆 คะแนนแต่ละมกุล (Real-time)</h2>
+              <span class="badge badge-yellow" id="adminTotalPlayersBadge">ผู้เข้าร่วม 0 คน</span>
+            </div>
+            <div class="lb-list" id="adminLeaderboard"></div>
+          </div>
+
+          <!-- 5. Participants & Spy Secret Monitor (Admin Only!) -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">👥 รายชื่อผู้เข้าร่วม &amp; บทบาทกิจกรรมที่ 3 (Spy)</h2>
+              <button class="icon-pill-btn" onclick="reshuffleSpies()">🎲 สุ่ม Spy ใหม่</button>
+            </div>
+            <p class="helper-text" style="margin-bottom:8px;">* สถานะ Spy และเบาะแสส่วนตัวแสดงเฉพาะหน้าแอดมินและมือถือของเจ้าตัวเท่านั้น</p>
+            <div id="adminParticipantsList" style="max-height:185px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- 6. Team Submissions -->
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">📥 คำตอบที่ส่งจากแต่ละทีม</h2>
+              <select id="adminSubFilterSelect" class="input-field" style="width:auto; padding:5px 10px; font-size:12.5px;" onchange="renderAdminView()">
+                <option value="ALL">ทุกกิจกรรม</option>
+                <option value="1">กิจกรรมที่ 1</option>
+                <option value="2">กิจกรรมที่ 2</option>
+                <option value="3">กิจกรรมที่ 3 (Spy)</option>
+                <option value="4">กิจกรรมที่ 4 (CR)</option>
+                <option value="5">กิจกรรมที่ 5 (Validation)</option>
+              </select>
+            </div>
+            <div id="adminSubmissionsList" style="max-height:360px; overflow-y:auto;">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW C: PRESENTATION SCREEN (หน้าจอโปรเจกเตอร์สำหรับทุกทีมดูพร้อมกัน)    -->
+  <!-- ===================================================================== -->
+  <div class="view-section" id="view-presentation">
+    <div class="pres-screen">
+      <!-- Top Projector Header -->
+      <div class="pres-topbar">
+        <div>
+          <div style="font-size:15px; font-weight:800; letter-spacing:1.2px; color:var(--banana-400);">
+            REQ.06 · SOFTWARE REQUIREMENTS ENGINEERING WORKSHOP
+          </div>
+          <div style="font-size:30px; font-weight:800; margin-top:2px;" id="presHeaderTitle">
+            🍌 Banana Pop Cat — ระบบจองห้องประชุมสำหรับคณะ
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:18px;">
+          <div style="text-align:right;">
+            <div style="font-size:13px; color:#CBD5E1; font-weight:600;">สถานะปัจจุบัน</div>
+            <div style="font-size:18px; font-weight:800; color:#FFFFFF;" id="presStatusLabel">ช่วงอุ่นเครื่อง (Warm-up)</div>
+          </div>
+          <div class="pres-timer" id="presTimerDisplay">05:00</div>
+        </div>
+      </div>
+
+      <!-- Main Projector Content Area -->
+      <div class="pres-main-grid">
+        <!-- Left Large Stage Card -->
+        <div class="pres-card" id="presMainStageCard">
+          <!-- Rendered dynamically by presentation mode & current activity -->
+        </div>
+
+        <!-- Right Live Leaderboard & Client Feed Card -->
+        <div class="pres-card" style="background:rgba(255,255,255,0.95);">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h2 style="margin:0; font-size:22px; font-weight:800; color:var(--navy-900);">🏆 อันดับคะแนนมกุล</h2>
+              <span class="badge badge-blue" style="font-size:13px;" id="presPlayerCountTag">ออนไลน์ 0 คน</span>
+            </div>
+            <div class="lb-list" id="presLeaderboard">
+              <!-- Horizontal bar leaderboard -->
+            </div>
+          </div>
+
+          <div id="presClientLatestBox" style="margin-top:18px;">
+            <!-- Latest CLIENT message if available -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="pres-footer">
+        <span>โครงการจำลอง: ระบบจองห้องประชุมสำหรับคณะ · อ้างอิงเนื้อหาบทที่ 6 ความต้องการซอฟต์แวร์</span>
+        <span>เข้าร่วมผ่านมือถือ · รหัสห้อง REQ606</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. ACADEMIC WORKSHOP DATA (GROUNDED STRICTLY IN SLIDES CHAPTER 6)
+       ========================================================================= */
+    const WORKSHOP_ACTIVITIES = [
+      {
+        id: 1,
+        durationSec: 300, // 5 นาที
+        title: "กิจกรรมที่ 1: รับโปรเจกต์จากลูกค้า (การระบุความต้องการ)",
+        shortTitle: "รับโปรเจกต์จากลูกค้า",
+        slideRef: "สไลด์หน้า 4–8: ลักษณะเฉพาะ, แบบจำลองกระบวนการ และการระบุความต้องการซอฟต์แวร์ (Allocation, Use Case, Quality Attributes)",
+        scenario: "สำนักงานคณบดีต้องการให้ทีมพัฒนาระบบจองห้องประชุมสำหรับคณะ เพื่อแก้ปัญหาการจองซ้ำซ้อนและตรวจสอบห้องว่างได้ทันที โดยมีการติดตั้งจอแสดงสถานะหน้าห้องประชุมร่วมกับเว็บแอปพลิเคชัน",
+        instructions: [
+          "1) เลือกแบบจำลองกระบวนการ (Process Model) ที่เหมาะสมกับระบบนี้",
+          "2) ระบุผู้ใช้งานหลัก (Actors) และสกัดความต้องการซอฟต์แวร์ (Software Requirements) จากความต้องการระดับระบบ",
+          "3) ระบุมุมมองที่มาของความต้องการ (สถานการณ์, ข้อมูล, ส่วนต่อประสาน หรือคุณลักษณะคุณภาพ ISO/IEC 25010)"
+        ],
+        answerKey: [
+          "• การจัดสรรความต้องการระบบ (Allocation): แยกส่วนฮาร์ดแวร์จอหน้าห้อง กับซอฟต์แวร์จัดการตารางจองและตรวจสอบเวลาชนกัน",
+          "• แบบจำลองกระบวนการ: Hybrid หรือ Agile (Scrum) เพราะข้อจำกัดฮาร์ดแวร์หน้าห้องกำหนดล่วงหน้า แต่รายละเอียด UI/กฎการจองปรับตามผู้ใช้คณะได้",
+          "• ผู้ใช้งาน (Actors): อาจารย์/บุคลากร, นักศึกษา, เจ้าหน้าที่ดูแลห้องประชุม และระบบจอแสดงผลหน้าห้อง (External Interface)"
+        ],
+        summarySlide: "สรุปจากสไลด์: ความต้องการซอฟต์แวร์มาจากการจัดสรรความต้องการระบบ (Allocation) และผู้มีส่วนได้ส่วนเสีย โดยต้องระบุจากหลายมุมมองพร้อมกัน ทั้งสถานการณ์ เหตุการณ์ ข้อมูล ส่วนต่อประสาน คุณลักษณะคุณภาพ (ISO/IEC 25010) และกฎทางธุรกิจ"
+      },
+      {
+        id: 2,
+        durationSec: 360, // 6 นาที
+        title: "กิจกรรมที่ 2: คำพูดกำกวม (Elicitation & การสกัดความต้องการ)",
+        shortTitle: "คำพูดกำกวมจากลูกค้า",
+        slideRef: "สไลด์หน้า 5, 8, 14: ลักษณะความต้องการซอฟต์แวร์ (Intangible, Many States) และ Test-first เพื่อเปิดเผยความกำกวม",
+        scenario: "ตัวแทนลูกค้าส่งข้อความสั้น ๆ มาให้ทีมว่า:\n“อยากให้จองห้องได้ง่าย ๆ และห้องต้องพร้อมใช้งาน”",
+        instructions: [
+          "1) วิเคราะห์ว่าประโยคนี้ตีความได้กี่แบบ (เช่น ด้านความง่ายในการใช้งาน vs กฎการอนุมัติ/สถานะอุปกรณ์)",
+          "2) ระบุข้อมูลและกฎทางธุรกิจ (Business Rules) ที่ยังไม่ชัดเจน",
+          "3) ตั้งคำถามที่เฉพาะเจาะจงและตอบได้เพื่อสัมภาษณ์ลูกค้าเพิ่มเติม (ไม่มีเฉลยตายตัวเพียงข้อเดียว)"
+        ],
+        answerKey: [
+          "• คำว่า 'จองได้ง่าย ๆ' กำกวม (Intangible): หมายถึงจองเสร็จใน 3 คลิก, Login ด้วยบัญชีมหาวิทยาลัย, หรือไม่ต้องรออนุมัติ?",
+          "• คำว่า 'ห้องต้องพร้อมใช้งาน' กำกวม (Many States): หมายถึงสถานะห้องว่าง, แม่บ้านทำความสะอาดเสร็จ, หรืออุปกรณ์โปรเจกเตอร์/ไมค์พร้อม?",
+          "• หลัก Test-first (สไลด์หน้า 14): หากเขียน Acceptance Test ไม่ได้ แปลว่าความต้องการยังกำกวม ต้องถามลูกค้าให้ได้เกณฑ์ที่วัดผลได้"
+        ],
+        summarySlide: "สรุปจากสไลด์: ความต้องการซอฟต์แวร์มองไม่เห็นทางกายภาพ (Intangible) และมีสถานะเงื่อนไขจำนวนมาก การพยายามเขียนกรณีทดสอบล่วงหน้า (Test-first) และกำหนด ISO/IEC 25010 จะเปิดเผยความกำกวมทันที"
+      },
+      {
+        id: 3,
+        durationSec: 720, // 12 นาที
+        title: "กิจกรรมที่ 3: Hidden Requirement / Spy (รวบรวมเบาะแส & วิเคราะห์)",
+        shortTitle: "Hidden Requirement & Spy",
+        slideRef: "สไลด์หน้า 7–12: การระบุความต้องการหลายมุมมอง, ตารางการตัดสินใจ (Decision Table) และเมทริกซ์ CRUD",
+        scenario: "สมาชิกแต่ละคนในมกุลได้รับเบาะแสส่วนตัวไม่เหมือนกัน (และมี 1–2 คนในทีมเป็น Spy ที่ไม่มีเบาะแส!) จงพูดคุยแลกเปลี่ยนข้อมูลภายในทีม เพื่อสกัดความต้องการและกฎทางธุรกิจให้ครบถ้วน",
+        instructions: [
+          "1) อ่านการ์ดเบาะแสส่วนตัวบนมือถือ (ห้ามเปิดหน้าจอให้เพื่อนดู ให้ใช้การพูดคุยสื่อสาร)",
+          "2) รวบรวมข้อกำหนดที่ชัดเจน กฎการตัดสินใจที่อาจทับซ้อนกัน และเอนทิตีข้อมูล (CRUD)",
+          "3) ระบุข้อมูลที่ยังไม่แน่ใจ (TBD) และคำถามที่ต้องถามลูกค้าเพิ่ม (ระวังข้อความแทรกจาก CLIENT!)"
+        ],
+        answerKey: [
+          "• ข้อกำหนดหลักจากเบาะแส: เลือกวัน-เวลาและป้องกันจองซ้ำ, สิทธิ์เจ้าหน้าที่อนุมัติ/ปฏิเสธ, แจ้งเตือนผลอัตโนมัติ, ตรวจสอบความจุห้องและอุปกรณ์",
+          "• การวิเคราะห์ด้วย Decision Table (สไลด์หน้า 10–11): เมื่อกฎทับซ้อน (เช่น ห้องใหญ่เกิน 30 คน vs จองด่วน) ต้องกำหนดลำดับสิทธิ์ (Priority) ที่ชัดเจน",
+          "• เมทริกซ์ CRUD (สไลด์หน้า 12): เอนทิตีหลัก ได้แก่ ห้องประชุม (R), รายการจอง (CRUD), ผู้ใช้งาน (R), บันทึกการอนุมัติ (CU)"
+        ],
+        summarySlide: "สรุปจากสไลด์: การวิเคราะห์ความต้องการใช้ตารางการตัดสินใจ (Decision Table) เพื่อจัดการเงื่อนไขและลำดับสิทธิ์ที่ทับซ้อน และใช้เมทริกซ์ CRUD ตรวจสอบว่าทุกเอนทิตีข้อมูลมีการสร้าง อ่าน แก้ไข และลบครบถ้วน"
+      },
+      {
+        id: 4,
+        durationSec: 420, // 7 นาที
+        title: "กิจกรรมที่ 4: Change Request (การจัดการการเปลี่ยนแปลง)",
+        shortTitle: "Change Request & Impact Analysis",
+        slideRef: "สไลด์หน้า 5, 15: ลักษณะเปลี่ยนแปลงง่าย (Malleable) และการจัดการความต้องการซอฟต์แวร์ (Change Control, Traceability, Baseline)",
+        scenario: "CLIENT ส่งคำขอเปลี่ยนแปลง (CR-01):\n“ขอเพิ่มระบบเช็กอินหน้าห้องประชุมด้วย QR Code ภายใน 15 นาทีหลังเริ่มประชุม หากไม่มีการเช็กอิน ให้ระบบยกเลิกการจองอัตโนมัติและปล่อยห้องว่างทันที”",
+        instructions: [
+          "1) วิเคราะห์ผลกระทบ (Impact Analysis) ต่อความต้องการเดิม ผู้ใช้งาน ข้อมูล (CRUD) และส่วนต่อประสาน",
+          "2) ระบุการตามรอย (Traceability) ว่าต้องแก้ไขเอกสารออกแบบ โค้ด หรือกรณีทดสอบส่วนใดบ้าง",
+          "3) เขียนข้อกำหนดฉบับปรับปรุงเพื่อเสนอขออนุมัติต่อ Product Owner / CCB และอัปเดต Baseline"
+        ],
+        answerKey: [
+          "• ผลกระทบต่อความต้องการและข้อมูล: เพิ่มสถานะ 'Checked-in' และ 'Auto-Cancelled' ในเอนทิตีการจอง (CRUD) และเพิ่ม Event ตามเวลา (15 นาที)",
+          "• ผลกระทบต่อส่วนต่อประสาน (Interface): จอหน้าห้องต้องแสดง Dynamic QR Code และเชื่อม API ตรวจสอบสิทธิ์ผู้จอง",
+          "• กระบวนการ Change Control (สไลด์หน้า 15): วิเคราะห์ผลกระทบ -> เสนอ CCB/Product Owner อนุมัติ -> บันทึกเหตุผลและอัปเดต Baseline ใน Single Repository"
+        ],
+        summarySlide: "สรุปจากสไลด์: ความต้องการซอฟต์แวร์เปลี่ยนแปลงได้ง่าย (Malleable) จึงต้องมี Single Repository, Baseline, การควบคุมการเปลี่ยนแปลง (Change Control ผ่าน CCB) และการตามรอย (Traceability) เพื่อวิเคราะห์ผลกระทบ"
+      },
+      {
+        id: 5,
+        durationSec: 600, // 10 นาที
+        title: "กิจกรรมที่ 5: Validation (ตรวจสอบความถูกต้องฉบับสุดท้าย)",
+        shortTitle: "Requirements Validation",
+        slideRef: "สไลด์หน้า 14, 18: การตรวจสอบความถูกต้อง (Review, Prototyping, Test-first, Scenario Walkthrough, Tool-based Checking)",
+        scenario: "ก่อนล็อก Baseline เพื่อส่งมอบให้ทีมพัฒนาซอฟต์แวร์ ทีมต้องตรวจสอบความถูกต้อง (Requirements Validation) ของข้อกำหนดระบบจองห้องประชุมคณะฉบับสุดท้าย",
+        instructions: [
+          "1) ตรวจสอบความชัดเจน (ไร้คำต้องห้าม/คำกำกวม) ความครบถ้วน และความไม่ขัดแย้งกันของข้อกำหนด",
+          "2) เขียนกรณีทดสอบการยอมรับล่วงหน้า (Acceptance Test - Test-first) อย่างน้อย 1 กรณีทดสอบ",
+          "3) ยืนยันและส่งข้อกำหนดฉบับสุดท้าย (Final Specification)"
+        ],
+        answerKey: [
+          "• เทคนิคตรวจสอบตามสไลด์หน้า 14: Review/Inspection (แนวทาง Fagan), Prototyping, Test-first, Scenario Walkthrough และ Tool-based Checking (ตรวจคำกำกวม เช่น 'ง่าย ๆ', 'รวดเร็ว')",
+          "• ตัวอย่าง Acceptance Test (Test-first): Given ห้อง A ว่างเวลา 10:00–12:00 When ผู้ใช้จองสำเร็จแต่ไม่สแกน QR ภายใน 10:15 Then ระบบเปลี่ยนสถานะห้องเป็น 'ว่าง' และส่งแจ้งเตือน",
+          "• Checklist (สไลด์หน้า 18): คำถามผู้มีส่วนได้ส่วนเสียเฉพาะเจาะจง ข้อกำหนดผ่านเกณฑ์คุณภาพและทวนสอบได้จริง"
+        ],
+        summarySlide: "สรุปจากสไลด์: การตรวจสอบความถูกต้องของความต้องการซอฟต์แวร์ใช้การทบทวน (Review/Inspection), ต้นแบบ (Prototyping), การเขียนกรณีทดสอบล่วงหน้า (Test-first), Scenario Walkthrough และต้องให้ผู้ใช้จริงมีส่วนร่วม"
+      }
+    ];
+
+    const SECRET_CLUES_POOL = [
+      "เบาะแส #1 (เงื่อนไขเวลา): ผู้ใช้สามารถเลือกวันที่และช่วงเวลาจองห้องล่วงหน้าได้สูงสุด 14 วัน และระบบต้องป้องกันการจองห้องซ้ำซ้อนในช่วงเวลาเดียวกันเด็ดขาด",
+      "เบาะแส #2 (สิทธิ์และการอนุมัติ): อาจารย์และเจ้าหน้าที่จองห้องขนาดเล็กได้ทันที แต่หากเป็นนักศึกษาหรือจองห้องประชุมใหญ่ (>30 ที่นั่ง) ต้องรอเจ้าหน้าที่อนุมัติก่อน",
+      "เบาะแส #3 (การแจ้งเตือน & เหตุการณ์): ระบบต้องส่งแจ้งเตือนผ่านอีเมลคณะและแอปทันทีเมื่อผลอนุมัติออก และเตือนล่วงหน้า 30 นาทีก่อนถึงเวลาใช้งาน",
+      "เบาะแส #4 (ข้อมูลห้อง & อุปกรณ์): ห้องประชุมแต่ละห้องมีความจุไม่เท่ากัน และมีรายการอุปกรณ์ (เช่น โปรเจกเตอร์, ไมค์ไร้สาย, ระบบประชุมทางไกล) ที่ต้องกรองค้นหาได้",
+      "เบาะแส #5 (กฎการยกเลิก): หากยกเลิกก่อนเวลาใช้งานเกิน 2 ชั่วโมงสามารถยกเลิกได้อิสระ แต่หากไม่มาใช้งานตามเวลา ระบบจะบันทึกประวัติการผิดนัด (No-show)"
+    ];
+
+    /* =========================================================================
+       2. STATE MANAGEMENT & MULTI-TAB REALTIME SYNC (BroadcastChannel + Storage)
+       ========================================================================= */
+    const STORAGE_KEY = "banana_pop_cat_req06_state_v1";
+    const SESSION_PLAYER_KEY = "banana_pop_cat_req06_my_player_id";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("banana_pop_cat_req06") : null;
+
+    let soundEnabled = true;
+    let showAllTeams = false;
+    let selectedJoinMokulId = "mokul-1";
+    let joinMode = "existing"; // 'existing' | 'create'
+    let countdownInterval = null;
+    let adminTickInterval = null;
+    let lastCountdownTriggerId = null;
+
+    function getDefaultState() {
+      return {
+        phase: "warmup", // 'warmup' | 'countdown' | 'workshop' | 'ended'
+        countdownTriggerId: 0,
+        currentActivity: 1, // 1..5
+        isPaused: false,
+        timeRemaining: WORKSHOP_ACTIVITIES[0].durationSec,
+        presentationMode: "task", // 'task' | 'client' | 'leaderboard' | 'answer' | 'summary' | 'warmup'
+        mokuls: [
+          { id: "mokul-1", name: "มกุลหด", score: 269 },
+          { id: "mokul-2", name: "มกุลกล้วยหอม", score: 185 },
+          { id: "mokul-3", name: "มกุลไข่เต่า", score: 140 }
+        ],
+        players: [
+          { id: "p-seed-1", nickname: "สมาชิก 02", mokulId: "mokul-1", taps: 85, isSpy: false, clueIndex: 0, online: true },
+          { id: "p-seed-2", nickname: "สมาชิก 03", mokulId: "mokul-1", taps: 64, isSpy: true, clueIndex: -1, online: true },
+          { id: "p-seed-3", nickname: "น้องมิ้นท์", mokulId: "mokul-2", taps: 110, isSpy: false, clueIndex: 1, online: true },
+          { id: "p-seed-4", nickname: "พี่ต้น", mokulId: "mokul-2", taps: 75, isSpy: true, clueIndex: -1, online: true },
+          { id: "p-seed-5", nickname: "เจมส์", mokulId: "mokul-3", taps: 140, isSpy: false, clueIndex: 2, online: true }
+        ],
+        clientMessages: [],
+        submissions: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = getDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+          return init;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    let appState = loadState();
+
+    function saveState(broadcast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      if (broadcast && channel) {
+        channel.postMessage({ type: "STATE_UPDATE", state: appState });
+      }
+      renderAllViews();
+    }
+
+    if (channel) {
+      channel.onmessage = (event) => {
+        if (event.data && event.data.type === "STATE_UPDATE") {
+          appState = event.data.state;
+          checkCountdownTrigger();
+          renderAllViews();
+        }
+      };
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        appState = JSON.parse(e.newValue);
+        checkCountdownTrigger();
+        renderAllViews();
+      }
+    });
+
+    function getMyPlayerId() {
+      return sessionStorage.getItem(SESSION_PLAYER_KEY);
+    }
+
+    function getMyPlayer() {
+      const pid = getMyPlayerId();
+      if (!pid) return null;
+      return appState.players.find(p => p.id === pid) || null;
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO SOUND EFFECTS (POP & EXPLOSION)
+       ========================================================================= */
+    let audioCtx = null;
+    function playTone(freq, type = "sine", duration = 0.08, gainVal = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊" : "🔇";
+    }
+
+    /* =========================================================================
+       4. ROLE VIEW SWITCHING & URL PARAM SUPPORT
+       ========================================================================= */
+    function switchRoleView(role) {
+      ["participant", "admin", "presentation"].forEach(r => {
+        document.getElementById("view-" + r).classList.toggle("active", r === role);
+        document.getElementById("tab-" + r).classList.toggle("active", r === role);
+      });
+      renderAllViews();
+    }
+
+    function openNewTabRole(role) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("role", role);
+      window.open(url.toString(), "_blank");
+    }
+
+    function resetPrototypeState() {
+      if (!confirm("ต้องการรีเซ็ตข้อมูล Prototype ทั้งหมดกลับสู่ค่าเริ่มต้นหรือไม่?")) return;
+      sessionStorage.removeItem(SESSION_PLAYER_KEY);
+      appState = getDefaultState();
+      lastCountdownTriggerId = 0;
+      document.getElementById("welcomeNicknameInput").value = "";
+      validateWelcomeInput();
+      saveState(true);
+    }
+
+    /* =========================================================================
+       5. PARTICIPANT FLOW (STRICTLY: 1. WELCOME -> 2. JOIN MOKUL -> 3. GAME -> 4. EXPLOSION -> 5. WORKSHOP)
+       ========================================================================= */
+    function validateWelcomeInput() {
+      const val = document.getElementById("welcomeNicknameInput").value.trim();
+      document.getElementById("welcomeNextBtn").disabled = val.length === 0;
+    }
+
+    function goToJoinMokul() {
+      const nick = document.getElementById("welcomeNicknameInput").value.trim();
+      if (!nick) return;
+      playTone(520, "triangle", 0.09);
+      document.getElementById("joinPlayerBadge").textContent = "ผู้เล่น: " + nick;
+      setParticipantScreen("p-page-join");
+      renderJoinMokulList();
+      validateJoinMokul();
+    }
+
+    function backToWelcome() {
+      setParticipantScreen("p-page-welcome");
+    }
+
+    function toggleMokulMode(mode) {
+      joinMode = mode;
+      document.getElementById("createMokulBox").style.display = (mode === "create") ? "block" : "none";
+      renderJoinMokulList();
+      validateJoinMokul();
+    }
+
+    function selectExistingMokul(mokulId) {
+      joinMode = "existing";
+      selectedJoinMokulId = mokulId;
+      document.getElementById("modeCreateMokul").checked = false;
+      document.getElementById("createMokulBox").style.display = "none";
+      renderJoinMokulList();
+      validateJoinMokul();
+    }
+
+    function validateJoinMokul() {
+      const btn = document.getElementById("confirmJoinBtn");
+      if (joinMode === "create") {
+        const newName = document.getElementById("newMokulNameInput").value.trim();
+        btn.disabled = newName.length === 0;
+      } else {
+        btn.disabled = !selectedJoinMokulId;
+      }
+    }
+
+    function confirmJoinMokul() {
+      const nick = document.getElementById("welcomeNicknameInput").value.trim();
+      if (!nick) return;
+
+      let targetMokulId = selectedJoinMokulId;
+      if (joinMode === "create") {
+        const newName = document.getElementById("newMokulNameInput").value.trim();
+        if (!newName) return;
+        const existing = appState.mokuls.find(m => m.name.toLowerCase() === newName.toLowerCase());
+        if (existing) {
+          targetMokulId = existing.id;
+        } else {
+          targetMokulId = "mokul-" + Date.now();
+          appState.mokuls.push({ id: targetMokulId, name: newName, score: 0 });
+        }
+      }
+
+      // Assign Spy / Clue deterministically so each team has 1-2 Spies max
+      const teamMembers = appState.players.filter(p => p.mokulId === targetMokulId);
+      const currentSpies = teamMembers.filter(p => p.isSpy).length;
+      const shouldBeSpy = (teamMembers.length >= 2 && currentSpies < 1) || (teamMembers.length >= 5 && currentSpies < 2);
+      const clueIdx = shouldBeSpy ? -1 : (teamMembers.length % SECRET_CLUES_POOL.length);
+
+      let player = getMyPlayer();
+      if (!player) {
+        const newPid = "player-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+        sessionStorage.setItem(SESSION_PLAYER_KEY, newPid);
+        player = {
+          id: newPid,
+          nickname: nick,
+          mokulId: targetMokulId,
+          taps: 0,
+          isSpy: shouldBeSpy,
+          clueIndex: clueIdx,
+          online: true
+        };
+        appState.players.push(player);
+      } else {
+        player.nickname = nick;
+        player.mokulId = targetMokulId;
+      }
+
+      playTone(660, "triangle", 0.12);
+      saveState(true);
+      syncParticipantScreenByPhase();
+    }
+
+    function setParticipantScreen(screenId) {
+      ["p-page-welcome", "p-page-join", "p-page-game", "p-page-workshop"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", id === screenId);
+      });
+    }
+
+    function syncParticipantScreenByPhase() {
+      const me = getMyPlayer();
+      if (!me) {
+        // Must complete Page 1 (Welcome) & Page 2 (Join Mokul) first!
+        const activeJoin = document.getElementById("p-page-join").classList.contains("active");
+        if (!activeJoin) setParticipantScreen("p-page-welcome");
+        return;
+      }
+      if (appState.phase === "warmup") {
+        setParticipantScreen("p-page-game");
+      } else if (appState.phase === "workshop" || appState.phase === "ended") {
+        setParticipantScreen("p-page-workshop");
+      }
+    }
+
+    /* =========================================================================
+       6. BANANA POP CAT INTERACTION (ZERO-LATENCY TAP)
+       ========================================================================= */
+    function handleBananaPop(e) {
+      if (appState.phase !== "warmup") return;
+      const me = getMyPlayer();
+      if (!me) return;
+
+      // Increment personal taps and team score immediately
+      me.taps = (me.taps || 0) + 1;
+      const myMokul = appState.mokuls.find(m => m.id === me.mokulId);
+      if (myMokul) {
+        myMokul.score += 1;
+      }
+
+      // Pop Animation
+      const stage = document.getElementById("bananaCatStage");
+      stage.classList.remove("popped");
+      void stage.offsetWidth;
+      stage.classList.add("popped");
+      clearTimeout(stage._popTimeout);
+      stage._popTimeout = setTimeout(() => stage.classList.remove("popped"), 115);
+
+      // Floating +1 Effect
+      const arena = document.getElementById("bananaPopArena");
+      const rect = arena.getBoundingClientRect();
+      const x = e && e.clientX ? (e.clientX - rect.left) : (rect.width / 2);
+      const y = e && e.clientY ? (e.clientY - rect.top) : (rect.height / 2);
+
+      const plusEl = document.createElement("div");
+      plusEl.className = "floating-plus";
+      plusEl.textContent = "+1 🍌";
+      plusEl.style.left = Math.max(30, Math.min(rect.width - 30, x)) + "px";
+      plusEl.style.top = Math.max(25, y - 12) + "px";
+      arena.appendChild(plusEl);
+      setTimeout(() => plusEl.remove(), 660);
+
+      playTone(440 + Math.random() * 140, "sine", 0.065, 0.12);
+      saveState(true);
+    }
+
+    function promptRenameMokul() {
+      const me = getMyPlayer();
+      if (!me) return;
+      const myMokul = appState.mokuls.find(m => m.id === me.mokulId);
+      if (!myMokul) return;
+      const updated = prompt("แก้ไขชื่อมกุลของคุณ:", myMokul.name);
+      if (updated && updated.trim()) {
+        myMokul.name = updated.trim().slice(0, 24);
+        saveState(true);
+      }
+    }
+
+    function toggleShowAllTeams() {
+      showAllTeams = !showAllTeams;
+      document.getElementById("toggleAllTeamsBtn").textContent = showAllTeams ? "ย่อ TOP 3" : "ดูทั้งหมด";
+      document.getElementById("lbScopeLabel").textContent = showAllTeams ? `ทั้งหมด (${appState.mokuls.length})` : "TOP 3";
+      renderParticipantGame();
+    }
+
+    /* =========================================================================
+       7. COUNTDOWN (3 -> 2 -> 1) & BANANA EXPLOSION ANIMATION
+       ========================================================================= */
+    function checkCountdownTrigger() {
+      if (appState.phase === "countdown" && appState.countdownTriggerId !== lastCountdownTriggerId) {
+        lastCountdownTriggerId = appState.countdownTriggerId;
+        runCountdownAndExplosion();
+      }
+    }
+
+    function runCountdownAndExplosion() {
+      clearInterval(countdownInterval);
+      const overlay = document.getElementById("countdownOverlay");
+      const stage = document.getElementById("countdownStageContent");
+      overlay.classList.add("active");
+
+      let step = 3;
+      const renderStep = () => {
+        if (step > 0) {
+          playTone(520, "square", 0.14, 0.15);
+          stage.innerHTML = `
+            <div style="font-size:18px; font-weight:700; letter-spacing:1px; color:#FDE047; margin-bottom:12px;">
+              หยุดสะสมคะแนนเกม! เตรียมเข้าสู่ภารกิจ REQ.06
+            </div>
+            <div class="countdown-num">${step}</div>
+            <div style="font-size:16px; color:#CBD5E1; margin-top:16px;">กำลังเชื่อมต่อโจทย์จากลูกค้า...</div>
+          `;
+          step--;
+        } else {
+          clearInterval(countdownInterval);
+          playTone(220, "sawtooth", 0.35, 0.22);
+          stage.innerHTML = `
+            <div class="explosion-burst">💥🍌💥</div>
+            <div style="font-size:34px; font-weight:900; color:#FACC15; margin-top:10px; text-shadow:0 4px 16px rgba(0,0,0,0.4);">
+              BANANA EXPLOSION!
+            </div>
+            <div style="font-size:18px; color:#FFFFFF; margin-top:6px;">เข้าสู่กิจกรรมที่ 1: รับโปรเจกต์จากลูกค้า!</div>
+          `;
+          setTimeout(() => {
+            overlay.classList.remove("active");
+            if (appState.phase === "countdown") {
+              appState.phase = "workshop";
+              appState.currentActivity = 1;
+              appState.timeRemaining = WORKSHOP_ACTIVITIES[0].durationSec;
+              appState.isPaused = false;
+              appState.presentationMode = "task";
+              saveState(true);
+            }
+            syncParticipantScreenByPhase();
+            renderAllViews();
+          }, 1350);
+        }
+      };
+
+      renderStep();
+      countdownInterval = setInterval(renderStep, 900);
+    }
+
+    /* =========================================================================
+       8. ADMIN DASHBOARD CONTROLS & TIMER
+       ========================================================================= */
+    function startAdminTimerLoop() {
+      clearInterval(adminTickInterval);
+      adminTickInterval = setInterval(() => {
+        if (appState.phase === "workshop" && !appState.isPaused && appState.timeRemaining > 0) {
+          appState.timeRemaining -= 1;
+          saveState(true);
+        }
+      }, 1000);
+    }
+
+    function adminStartWorkshop() {
+      appState.phase = "countdown";
+      appState.countdownTriggerId = Date.now();
+      appState.currentActivity = 1;
+      appState.timeRemaining = WORKSHOP_ACTIVITIES[0].durationSec;
+      appState.isPaused = false;
+      appState.presentationMode = "task";
+      saveState(true);
+      checkCountdownTrigger();
+    }
+
+    function adminTogglePause() {
+      if (appState.phase !== "workshop") return;
+      appState.isPaused = !appState.isPaused;
+      saveState(true);
+    }
+
+    function adminNextActivity() {
+      if (appState.phase === "warmup") {
+        adminStartWorkshop();
+        return;
+      }
+      if (appState.currentActivity < 5) {
+        appState.phase = "workshop";
+        appState.currentActivity += 1;
+        appState.timeRemaining = WORKSHOP_ACTIVITIES[appState.currentActivity - 1].durationSec;
+        appState.isPaused = false;
+        appState.presentationMode = "task";
+        saveState(true);
+      } else {
+        adminEndWorkshop();
+      }
+    }
+
+    function adminPrevActivity() {
+      if (appState.currentActivity > 1) {
+        appState.phase = "workshop";
+        appState.currentActivity -= 1;
+        appState.timeRemaining = WORKSHOP_ACTIVITIES[appState.currentActivity - 1].durationSec;
+        appState.isPaused = false;
+        appState.presentationMode = "task";
+        saveState(true);
+      } else {
+        appState.phase = "warmup";
+        appState.presentationMode = "warmup";
+        saveState(true);
+      }
+    }
+
+    function adminEndWorkshop() {
+      appState.phase = "ended";
+      appState.isPaused = true;
+      appState.presentationMode = "leaderboard";
+      saveState(true);
+    }
+
+    function adminAddOneMinute() {
+      appState.timeRemaining += 60;
+      saveState(true);
+    }
+
+    function setPresentationMode(mode) {
+      appState.presentationMode = mode;
+      saveState(true);
+    }
+
+    function fillPresetClientMsg(text) {
+      document.getElementById("clientMessageInput").value = text;
+    }
+
+    function adminSendClientMessage() {
+      const input = document.getElementById("clientMessageInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const targetMokulId = document.getElementById("clientTargetTeamSelect").value;
+      const targetName = targetMokulId === "ALL"
+        ? "ทุกมกุล"
+        : (appState.mokuls.find(m => m.id === targetMokulId)?.name || "เฉพาะทีม");
+
+      appState.clientMessages.unshift({
+        id: "cm-" + Date.now(),
+        sender: "CLIENT",
+        text,
+        targetMokulId,
+        targetName,
+        activityId: appState.currentActivity,
+        time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
+      });
+
+      input.value = "";
+      playTone(780, "triangle", 0.14);
+      saveState(true);
+    }
+
+    function reshuffleSpies() {
+      appState.mokuls.forEach(m => {
+        const members = appState.players.filter(p => p.mokulId === m.id);
+        members.forEach((p, i) => {
+          p.isSpy = false;
+          p.clueIndex = i % SECRET_CLUES_POOL.length;
+        });
+        if (members.length >= 2) {
+          const spyIdx = Math.floor(Math.random() * members.length);
+          members[spyIdx].isSpy = true;
+          members[spyIdx].clueIndex = -1;
+        }
+      });
+      saveState(true);
+    }
+
+    function awardTeamBonus(mokulId, pts) {
+      const m = appState.mokuls.find(x => x.id === mokulId);
+      if (m) {
+        m.score += pts;
+        playTone(620, "triangle", 0.1);
+        saveState(true);
+      }
+    }
+
+    function seedDemoClassroom() {
+      const demoNames = [
+        { nickname: "พีท", mokulId: "mokul-1", taps: 42 },
+        { nickname: "พลอย", mokulId: "mokul-2", taps: 58 },
+        { nickname: "ก้อง", mokulId: "mokul-3", taps: 65 },
+        { nickname: "ฟ้าใส", mokulId: "mokul-4", taps: 95 },
+        { nickname: "นนท์", mokulId: "mokul-4", taps: 80 }
+      ];
+      if (!appState.mokuls.find(m => m.id === "mokul-4")) {
+        appState.mokuls.push({ id: "mokul-4", name: "มกุลสายฟ้า", score: 175 });
+      }
+      demoNames.forEach((d, idx) => {
+        const pid = "demo-" + d.nickname;
+        if (!appState.players.find(p => p.id === pid)) {
+          appState.players.push({
+            id: pid,
+            nickname: d.nickname,
+            mokulId: d.mokulId,
+            taps: d.taps,
+            isSpy: idx % 3 === 0,
+            clueIndex: idx % SECRET_CLUES_POOL.length,
+            online: true
+          });
+        }
+      });
+      saveState(true);
+    }
+
+    /* =========================================================================
+       9. PARTICIPANT WORKSHOP FORM RENDERING & SUBMISSION (ACTIVITIES 1..5)
+       ========================================================================= */
+    let draftFormState = {};
+
+    function toggleChip(groupKey, val) {
+      draftFormState[groupKey] = val;
+      renderParticipantWorkshop();
+    }
+
+    function renderParticipantWorkshop() {
+      const me = getMyPlayer();
+      if (!me) return;
+      const myMokul = appState.mokuls.find(m => m.id === me.mokulId) || { id: "", name: "-", score: 0 };
+      const act = WORKSHOP_ACTIVITIES[appState.currentActivity - 1] || WORKSHOP_ACTIVITIES[0];
+
+      document.getElementById("pActStepBadge").textContent = `กิจกรรมที่ ${act.id} / 5`;
+      document.getElementById("pActTitle").textContent = act.shortTitle;
+      document.getElementById("pActTeamTag").textContent = `${me.nickname} · ${myMokul.name}`;
+      document.getElementById("pActTeamScore").textContent = `${myMokul.score} pts`;
+
+      // Client Messages relevant to this player's team
+      const relevantMsgs = appState.clientMessages.filter(
+        m => m.targetMokulId === "ALL" || m.targetMokulId === myMokul.id
+      );
+      const clientArea = document.getElementById("pClientMessageArea");
+      if (relevantMsgs.length > 0) {
+        const latest = relevantMsgs[0];
+        clientArea.innerHTML = `
+          <div class="client-alert-box">
+            <div class="client-tag">💬 ข้อความจาก CLIENT (${latest.time})</div>
+            <div style="font-size:13.5px; font-weight:700; color:#881337; line-height:1.45;">
+              “${escapeHtml(latest.text)}”
+            </div>
+          </div>
+        `;
+      } else {
+        clientArea.innerHTML = "";
+      }
+
+      // Paused or Ended Notice
+      const statusArea = document.getElementById("pStatusNoticeArea");
+      const isLocked = appState.isPaused || appState.phase === "ended";
+      if (appState.phase === "ended") {
+        statusArea.innerHTML = `
+          <div class="card" style="background:var(--banana-100); border-color:var(--banana-400); text-align:center;">
+            <div style="font-size:16px; font-weight:800; color:var(--navy-900);">🏁 จบกิจกรรม Workshop แล้ว!</div>
+            <div style="font-size:13px; color:#78350F; margin-top:4px;">ดูผลคะแนนและเฉลยสรุปบนหน้าจอ Presentation</div>
+          </div>
+        `;
+      } else if (appState.isPaused) {
+        statusArea.innerHTML = `
+          <div class="card" style="background:#FEF2F2; border-color:#FCA5A5; text-align:center;">
+            <div style="font-size:15px; font-weight:800; color:var(--red-600);">⏸️ แอดมินพักกิจกรรมชั่วคราว</div>
+            <div style="font-size:12.5px; color:#7F1D1D;">กรุณารอสักครู่และฟังคำแนะนำจากผู้สอน</div>
+          </div>
+        `;
+      } else {
+        statusArea.innerHTML = "";
+      }
+
+      // Check existing team submission for current activity
+      const existingSub = appState.submissions.find(
+        s => s.activityId === act.id && s.mokulId === myMokul.id
+      );
+      const statusBadge = document.getElementById("pSubmissionStatusBadge");
+      const statusDetail = document.getElementById("pSubmissionDetailText");
+      if (existingSub) {
+        statusBadge.className = "badge badge-green";
+        statusBadge.textContent = "✅ ส่งคำตอบแล้ว";
+        statusDetail.textContent = `ส่งล่าสุดโดย ${existingSub.senderName} เวลา ${existingSub.time} (แก้ไขและส่งอัปเดตได้)`;
+      } else {
+        statusBadge.className = "badge badge-yellow";
+        statusBadge.textContent = "⏳ ยังไม่ส่งคำตอบ";
+        statusDetail.textContent = "ดูโจทย์บนหน้าจอ Presentation แล้วช่วยกันตอบจากมือถือ";
+      }
+
+      // Build concise, thumb-friendly mobile task form per Activity 1..5
+      const formCard = document.getElementById("pActivityFormCard");
+      let formHtml = "";
+
+      if (act.id === 1) {
+        const selModel = draftFormState.act1Model || "Hybrid / Agile";
+        formHtml = `
+          <div class="eyebrow-tag" style="margin-bottom:4px;">TASK 1 · PROJECT INTAKE</div>
+          <h3 class="card-title" style="margin-bottom:8px;">สกัดความต้องการจากโปรเจกต์ลูกค้า</h3>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">เลือกแบบจำลองกระบวนการ (Process Model) ที่เหมาะกับงานนี้:</label>
+          <div class="chip-group">
+            ${["Waterfall", "Iterative / Spiral", "Agile (Scrum)", "Hybrid"].map(m => `
+              <button type="button" class="chip-btn ${selModel === m ? 'active' : ''}" onclick="toggleChip('act1Model', '${m}')">${m}</button>
+            `).join("")}
+          </div>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px;">ผู้ใช้งาน (Actors) และความต้องการซอฟต์แวร์หลักที่สกัดได้:</label>
+          <textarea id="actInputMain" class="textarea-field" placeholder="ระบุผู้ใช้งานที่เกี่ยวข้อง และความสามารถหลักที่ซอฟต์แวร์จองห้องประชุมต้องมี...">${existingSub ? escapeHtml(existingSub.rawText) : ""}</textarea>
+        `;
+      } else if (act.id === 2) {
+        const selFocus = draftFormState.act2Focus || "ความง่ายในการใช้งาน (Usability)";
+        formHtml = `
+          <div class="eyebrow-tag" style="margin-bottom:4px;">TASK 2 · AMBIGUITY &amp; ELICITATION</div>
+          <h3 class="card-title" style="margin-bottom:8px;">วิเคราะห์คำพูดกำกวม &amp; ตั้งคำถามลูกค้า</h3>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">จุดที่กำกวมที่สุดในประโยคของลูกค้า:</label>
+          <div class="chip-group">
+            ${["จองได้ง่าย ๆ (Usability)", "ห้องต้องพร้อมใช้งาน (State)", "กฎการอนุมัติ (Business Rule)"].map(m => `
+              <button type="button" class="chip-btn ${selFocus === m ? 'active' : ''}" onclick="toggleChip('act2Focus', '${m}')">${m}</button>
+            `).join("")}
+          </div>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px;">ความหมายที่เป็นไปได้ &amp; คำถามที่ต้องถามลูกค้าเพิ่มเติม:</label>
+          <textarea id="actInputMain" class="textarea-field" placeholder="1) ตีความได้อย่างไรบ้าง?&#10;2) คำถามเจาะจงที่จะถามลูกค้าคืออะไร?">${existingSub ? escapeHtml(existingSub.rawText) : ""}</textarea>
+        `;
+      } else if (act.id === 3) {
+        // Secret Clue OR Spy Card (Private to individual player!)
+        const secretBox = me.isSpy
+          ? `
+            <div class="spy-card">
+              <div style="font-size:11px; font-weight:800; letter-spacing:1px; color:#A5B4FC;">🕵️‍♂️ บทบาทลับเฉพาะคุณ (ห้ามให้เพื่อนเห็นจอ)</div>
+              <div style="font-size:16px; font-weight:800; margin:4px 0;">คุณคือ SPY ประจำมกุล!</div>
+              <div style="font-size:12.5px; color:#E0E7FF; line-height:1.45;">
+                คุณไม่มีเบาะแสส่วนตัว จงทำตัวกลมกลืน พูดคุยฟังข้อมูลจากเพื่อนในทีม แล้วช่วยสรุปข้อกำหนดให้เนียนที่สุด!
+              </div>
+            </div>
+          `
+          : `
+            <div class="clue-card">
+              <div style="font-size:11px; font-weight:800; color:#1D4ED8; margin-bottom:4px;">🔒 เบาะแสส่วนตัวของคุณ (ใช้พูดคุยกับเพื่อนในมกุล)</div>
+              <div style="font-size:13.5px; font-weight:700; color:var(--navy-900); line-height:1.45;">
+                ${SECRET_CLUES_POOL[me.clueIndex >= 0 ? me.clueIndex : 0]}
+              </div>
+            </div>
+          `;
+
+        formHtml = `
+          ${secretBox}
+          <div class="eyebrow-tag" style="margin-bottom:4px;">TASK 3 · TEAM REQUIREMENT SYNTHESIS</div>
+          <h3 class="card-title" style="margin-bottom:6px;">สรุปข้อกำหนดที่ทีมรวบรวมได้</h3>
+          <textarea id="actInputMain" class="textarea-field" placeholder="1) ข้อกำหนดที่ทีมรวบรวมได้ทั้งหมด&#10;2) ข้อมูลที่ยังไม่แน่ใจ (TBD) / กฎที่ขัดแย้ง&#10;3) ข้อมูลที่ต้องถามลูกค้าเพิ่ม">${existingSub ? escapeHtml(existingSub.rawText) : ""}</textarea>
+        `;
+      } else if (act.id === 4) {
+        const selImpact = draftFormState.act4Impact || "กระทบสูง (ต้องแก้ไขข้อมูล & UI)";
+        formHtml = `
+          <div class="eyebrow-tag" style="margin-bottom:4px;">TASK 4 · CHANGE REQUEST (CR-01)</div>
+          <h3 class="card-title" style="margin-bottom:8px;">วิเคราะห์ผลกระทบ &amp; ปรับปรุงข้อกำหนด</h3>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">ระดับผลกระทบต่อระบบเดิม (Impact Analysis):</label>
+          <div class="chip-group">
+            ${["กระทบสูง (ข้อมูล + จอหน้าห้อง)", "กระทบปานกลาง (Logic การจอง)", "กระทบต่ำ (UI เท่านั้น)"].map(m => `
+              <button type="button" class="chip-btn ${selImpact === m ? 'active' : ''}" onclick="toggleChip('act4Impact', '${m}')">${m}</button>
+            `).join("")}
+          </div>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px;">วิเคราะห์ผลกระทบ (ผู้ใช้/ข้อมูล/กระบวนการ) และข้อกำหนดใหม่:</label>
+          <textarea id="actInputMain" class="textarea-field" placeholder="ระบุส่วนที่ได้รับผลกระทบและการปรับปรุงข้อกำหนดเพื่อเสนอ CCB อนุมัติ...">${existingSub ? escapeHtml(existingSub.rawText) : ""}</textarea>
+        `;
+      } else if (act.id === 5) {
+        formHtml = `
+          <div class="eyebrow-tag" style="margin-bottom:4px;">TASK 5 · REQUIREMENTS VALIDATION</div>
+          <h3 class="card-title" style="margin-bottom:8px;">ตรวจสอบความถูกต้องก่อนล็อก Baseline</h3>
+          <label class="check-row"><input type="checkbox" id="chkClear" checked /> <span>ปราศจากคำกำกวม (ไม่มีคำว่า "ง่าย ๆ", "รวดเร็ว" ที่วัดผลไม่ได้)</span></label>
+          <label class="check-row"><input type="checkbox" id="chkConsistent" checked /> <span>ไม่ขัดแย้งกันเอง (ลำดับสิทธิ์การอนุมัติและการยกเลิกชัดเจน)</span></label>
+          <label class="check-row"><input type="checkbox" id="chkTestable" checked /> <span>ทวนสอบได้ด้วยกรณีทดสอบการยอมรับ (Test-first)</span></label>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin:8px 0 5px;">ข้อกำหนดฉบับสุดท้าย &amp; กรณีทดสอบ (Acceptance Test Case):</label>
+          <textarea id="actInputMain" class="textarea-field" placeholder="สรุปข้อกำหนดฉบับสมบูรณ์พร้อมตัวอย่าง Acceptance Test 1 ข้อ...">${existingSub ? escapeHtml(existingSub.rawText) : ""}</textarea>
+        `;
+      }
+
+      formHtml += `
+        <button class="btn-banana" style="margin-top:12px;" onclick="submitActivityAnswer()" ${isLocked ? "disabled" : ""}>
+          📤 ส่งคำตอบของมกุล (${myMokul.name})
+        </button>
+      `;
+
+      formCard.innerHTML = formHtml;
+    }
+
+    function submitActivityAnswer() {
+      if (appState.isPaused || appState.phase === "ended") return;
+      const me = getMyPlayer();
+      if (!me) return;
+      const myMokul = appState.mokuls.find(m => m.id === me.mokulId);
+      if (!myMokul) return;
+
+      const actId = appState.currentActivity;
+      const rawText = (document.getElementById("actInputMain")?.value || "").trim();
+      if (!rawText) {
+        alert("กรุณากรอกคำตอบหรือผลการวิเคราะห์ของทีมก่อนกดส่งครับ");
+        return;
+      }
+
+      let tagNote = "";
+      if (actId === 1) tagNote = `[Model: ${draftFormState.act1Model || "Hybrid"}] `;
+      if (actId === 2) tagNote = `[Focus: ${draftFormState.act2Focus || "Usability"}] `;
+      if (actId === 4) tagNote = `[Impact: ${draftFormState.act4Impact || "กระทบสูง"}] `;
+
+      const existingIdx = appState.submissions.findIndex(
+        s => s.activityId === actId && s.mokulId === myMokul.id
+      );
+
+      const subRecord = {
+        id: "sub-" + Date.now(),
+        activityId: actId,
+        mokulId: myMokul.id,
+        mokulName: myMokul.name,
+        senderName: me.nickname,
+        rawText,
+        displayAnswer: tagNote + rawText,
+        time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
+      };
+
+      if (existingIdx >= 0) {
+        appState.submissions[existingIdx] = subRecord;
+      } else {
+        appState.submissions.unshift(subRecord);
+        // Award +50 team participation points on first submission for this activity
+        myMokul.score += 50;
+      }
+
+      playTone(680, "triangle", 0.14);
+      saveState(true);
+    }
+
+    /* =========================================================================
+       10. SHARED RENDERERS (LEADERBOARD, ADMIN, PRESENTATION)
+       ========================================================================= */
+    function formatSeconds(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildLeaderboardHtml(limit = null, myMokulId = null) {
+      const sorted = [...appState.mokuls].sort((a, b) => b.score - a.score);
+      const maxScore = Math.max(1, ...sorted.map(m => m.score));
+      const list = limit ? sorted.slice(0, limit) : sorted;
+
+      return list.map((m, idx) => {
+        const rank = idx + 1;
+        const pct = Math.max(6, Math.round((m.score / maxScore) * 100));
+        const rankClass = rank <= 3 ? `rank-${rank}` : "";
+        const myClass = (myMokulId && m.id === myMokulId) ? "my-team" : "";
+        const medalIcon = rank === 1 ? "🥇" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : rank));
+
+        return `
+          <div class="lb-row ${rankClass} ${myClass}">
+            <div class="lb-medal">${medalIcon}</div>
+            <div class="lb-info">
+              <div class="lb-top">
+                <span class="lb-name">${escapeHtml(m.name)} ${m.id === myMokulId ? "(ทีมคุณ)" : ""}</span>
+                <span class="lb-score">${m.score}</span>
+              </div>
+              <div class="lb-bar-track">
+                <div class="lb-bar-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="lb-rank-num">${rank}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderJoinMokulList() {
+      const container = document.getElementById("joinMokulList");
+      container.innerHTML = appState.mokuls.map(m => {
+        const count = appState.players.filter(p => p.mokulId === m.id).length;
+        const isSel = (joinMode === "existing" && selectedJoinMokulId === m.id);
+        return `
+          <div class="mokul-option ${isSel ? "selected" : ""}" onclick="selectExistingMokul('${m.id}')">
+            <div>
+              <div style="font-size:14.5px; font-weight:700; color:var(--navy-900);">🍌 ${escapeHtml(m.name)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">สมาชิก ${count} คน · คะแนนสะสม ${m.score} pts</div>
+            </div>
+            <div style="font-size:13px; font-weight:800; color:${isSel ? "#D97706" : "#94A3B8"};">
+              ${isSel ? "● เลือกแล้ว" : "เลือก"}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderParticipantGame() {
+      const me = getMyPlayer();
+      if (!me) return;
+      const myMokul = appState.mokuls.find(m => m.id === me.mokulId) || appState.mokuls[0];
+      const sorted = [...appState.mokuls].sort((a, b) => b.score - a.score);
+      const myRank = sorted.findIndex(m => m.id === myMokul.id) + 1;
+
+      document.getElementById("participantLeaderboard").innerHTML =
+        buildLeaderboardHtml(showAllTeams ? null : 3, myMokul.id);
+      document.getElementById("myTeamRankSummary").textContent =
+        `อันดับคะแนนรวมของทุกทีม · ทีมของคุณอันดับ #${myRank}`;
+
+      document.getElementById("myTeamNameDisplay").textContent = myMokul.name;
+      document.getElementById("myTeamTotalScore").textContent = myMokul.score;
+      document.getElementById("myPersonalTapsBadge").textContent = `คุณกด ${me.taps || 0}`;
+
+      const members = appState.players.filter(p => p.mokulId === myMokul.id);
+      document.getElementById("teamOnlineCount").textContent = `● ${members.length} กล้วยออนไลน์`;
+
+      document.getElementById("teamMembersStrip").innerHTML = members.map(p => `
+        <div style="min-width:66px; text-align:center; background:#F8FAFC; border:1px solid var(--border-soft); border-radius:12px; padding:7px 6px;">
+          <div style="font-size:20px;">🍌</div>
+          <div style="font-size:11.5px; font-weight:700; color:var(--navy-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${escapeHtml(p.nickname)}
+          </div>
+          <div style="font-size:10px; font-weight:700; color:${p.id === me.id ? "var(--green-600)" : "var(--text-muted)"};">
+            ${p.id === me.id ? "ออนไลน์ · คุณ" : "ออนไลน์"}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAdminView() {
+      document.getElementById("adminTimerDisplay").textContent = formatSeconds(appState.timeRemaining);
+      const act = WORKSHOP_ACTIVITIES[appState.currentActivity - 1] || WORKSHOP_ACTIVITIES[0];
+
+      const phaseBadge = document.getElementById("adminPhaseBadge");
+      const actNameEl = document.getElementById("adminCurrentActName");
+      const slideRefEl = document.getElementById("adminCurrentActSlideRef");
+
+      if (appState.phase === "warmup") {
+        phaseBadge.textContent = "สถานะ: Warm-up (Banana Pop Cat)";
+        actNameEl.textContent = "ช่วงอุ่นเครื่อง: กดแมวกล้วยสะสมคะแนนมกุล";
+        slideRefEl.textContent = "ผู้เข้าร่วมกำลังตั้งชื่อเล่น เข้าร่วมมกุล และจิ้มแมวกล้วยสะสมคะแนน";
+      } else if (appState.phase === "ended") {
+        phaseBadge.textContent = "สถานะ: จบกิจกรรมแล้ว";
+        actNameEl.textContent = "สรุปผลคะแนนและบทเรียน REQ.06 ทั้งหมด";
+        slideRefEl.textContent = act.slideRef;
+      } else {
+        phaseBadge.textContent = appState.isPaused ? "สถานะ: พักกิจกรรม (PAUSED)" : `สถานะ: กิจกรรมที่ ${act.id}/5 (ACTIVE)`;
+        actNameEl.textContent = act.title;
+        slideRefEl.textContent = act.slideRef;
+      }
+
+      document.getElementById("adminPauseResumeBtn").textContent = appState.isPaused ? "▶️ เล่นต่อ" : "⏸️ พักกิจกรรม";
+
+      // Presentation mode buttons
+      ["task", "client", "leaderboard", "answer", "summary", "warmup"].forEach(m => {
+        const btn = document.getElementById("pmode-" + m);
+        if (btn) btn.classList.toggle("active", appState.presentationMode === m);
+      });
+      const modeNames = {
+        task: "สถานการณ์ & โจทย์",
+        client: "ข้อความ CLIENT",
+        leaderboard: "Leaderboard",
+        answer: "เปิดเฉลยกิจกรรม",
+        summary: "สรุปเนื้อหาสไลด์",
+        warmup: "หน้าจอ Pop Cat"
+      };
+      document.getElementById("adminPresModeBadge").textContent = "กำลังฉาย: " + (modeNames[appState.presentationMode] || "");
+
+      // Populate Target Team dropdown
+      const targetSel = document.getElementById("clientTargetTeamSelect");
+      const prevVal = targetSel.value;
+      targetSel.innerHTML = `<option value="ALL">📢 ส่งถึงทุกมกุล (และขึ้นจอ Presentation)</option>` +
+        appState.mokuls.map(m => `<option value="${m.id}">🎯 เฉพาะทีม: ${escapeHtml(m.name)}</option>`).join("");
+      if ([...targetSel.options].some(o => o.value === prevVal)) targetSel.value = prevVal;
+
+      // Client message history
+      const histEl = document.getElementById("adminClientHistoryList");
+      if (appState.clientMessages.length === 0) {
+        histEl.innerHTML = `<div class="helper-text">ยังไม่มีข้อความ CLIENT ที่ส่ง</div>`;
+      } else {
+        histEl.innerHTML = appState.clientMessages.map(cm => `
+          <div style="padding:7px 9px; background:#FFF1F2; border-left:3px solid #E11D48; border-radius:8px; margin-bottom:6px;">
+            <div style="font-weight:700; color:#9F1239;">CLIENT → ${escapeHtml(cm.targetName)} (${cm.time})</div>
+            <div style="color:#1E293B;">${escapeHtml(cm.text)}</div>
+          </div>
+        `).join("");
+      }
+
+      // Admin Leaderboard
+      document.getElementById("adminLeaderboard").innerHTML = buildLeaderboardHtml(null, null);
+      document.getElementById("adminTotalPlayersBadge").textContent = `ผู้เข้าร่วม ${appState.players.length} คน`;
+
+      // Participants & Spy Monitor
+      const pListEl = document.getElementById("adminParticipantsList");
+      pListEl.innerHTML = appState.players.map(p => {
+        const mName = appState.mokuls.find(m => m.id === p.mokulId)?.name || "-";
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; background:#F8FAFC; border:1px solid var(--border-soft); border-radius:10px; font-size:12.5px;">
+            <div>
+              <strong>${escapeHtml(p.nickname)}</strong>
+              <span style="color:var(--text-muted);">(${escapeHtml(mName)})</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${p.isSpy
+                ? `<span class="badge badge-red">🕵️ SPY</span>`
+                : `<span class="badge badge-blue">เบาะแส #${(p.clueIndex >= 0 ? p.clueIndex : 0) + 1}</span>`
+              }
+              <span class="badge badge-green">ออนไลน์</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Submissions list
+      const filterAct = document.getElementById("adminSubFilterSelect").value;
+      const filteredSubs = filterAct === "ALL"
+        ? appState.submissions
+        : appState.submissions.filter(s => String(s.activityId) === filterAct);
+
+      const subListEl = document.getElementById("adminSubmissionsList");
+      if (filteredSubs.length === 0) {
+        subListEl.innerHTML = `<div class="helper-text" style="padding:14px; text-align:center;">ยังไม่มีคำตอบที่ส่งเข้ามาในหมวดนี้</div>`;
+      } else {
+        subListEl.innerHTML = filteredSubs.map(sub => `
+          <div class="submission-item">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <div>
+                <span class="badge badge-blue">กิจกรรมที่ ${sub.activityId}</span>
+                <strong style="font-size:13.5px; color:var(--navy-900); margin-left:4px;">${escapeHtml(sub.mokulName)}</strong>
+                <span style="font-size:12px; color:var(--text-muted);">โดย ${escapeHtml(sub.senderName)} · ${sub.time}</span>
+              </div>
+              <button class="icon-pill-btn" style="background:var(--banana-100); color:#B45309; border-color:var(--banana-300);" onclick="awardTeamBonus('${sub.mokulId}', 30)">
+                +30 โบนัส
+              </button>
+            </div>
+            <div style="font-size:13px; color:#1E293B; white-space:pre-line; line-height:1.45;">${escapeHtml(sub.displayAnswer)}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderPresentationView() {
+      document.getElementById("presTimerDisplay").textContent = formatSeconds(appState.timeRemaining);
+      document.getElementById("presLeaderboard").innerHTML = buildLeaderboardHtml(6, null);
+      document.getElementById("presPlayerCountTag").textContent = `ออนไลน์ ${appState.players.length} คน`;
+
+      const act = WORKSHOP_ACTIVITIES[appState.currentActivity - 1] || WORKSHOP_ACTIVITIES[0];
+      const statusLabel = document.getElementById("presStatusLabel");
+      if (appState.phase === "warmup") {
+        statusLabel.textContent = "ช่วงอุ่นเครื่อง · Banana Pop Cat";
+      } else if (appState.phase === "ended") {
+        statusLabel.textContent = "สรุปผล Workshop";
+      } else if (appState.isPaused) {
+        statusLabel.textContent = "⏸️ พักกิจกรรมชั่วคราว";
+      } else {
+        statusLabel.textContent = `กิจกรรมที่ ${act.id} / 5`;
+      }
+
+      // Latest public CLIENT message on Presentation
+      const publicMsgs = appState.clientMessages.filter(m => m.targetMokulId === "ALL");
+      const presClientBox = document.getElementById("presClientLatestBox");
+      if (publicMsgs.length > 0) {
+        presClientBox.innerHTML = `
+          <div class="pres-client-banner">
+            <div style="font-size:13px; font-weight:800; color:#E11D48; margin-bottom:4px;">
+              💬 ข้อความด่วนจาก CLIENT (${publicMsgs[0].time})
+            </div>
+            <div style="font-size:18px; font-weight:700; line-height:1.4;">
+              “${escapeHtml(publicMsgs[0].text)}”
+            </div>
+          </div>
+        `;
+      } else {
+        presClientBox.innerHTML = "";
+      }
+
+      const stageCard = document.getElementById("presMainStageCard");
+      const mode = appState.phase === "warmup" && appState.presentationMode === "task"
+        ? "warmup"
+        : appState.presentationMode;
+
+      if (mode === "warmup") {
+        stageCard.innerHTML = `
+          <div style="text-align:center; padding:12px 0;">
+            <span class="badge badge-yellow" style="font-size:14px; padding:5px 14px;">WARM-UP MISSION</span>
+            <h2 class="pres-heading" style="font-size:36px; margin-top:12px;">รวมพลังจิ้มแมวกล้วย สะสมคะแนนให้มกุล!</h2>
+            <div style="font-size:110px; line-height:1.1; margin:14px 0;">🍌🐱</div>
+            <p class="pres-body-text" style="max-width:640px; margin:0 auto;">
+              เปิดมือถือของคุณ กรอกชื่อเล่น เข้าร่วมมกุล และแตะแมวกล้วยรัว ๆ ก่อนแอดมินกดเริ่มภารกิจจริง!
+            </p>
+          </div>
+          <div class="pres-task-box">
+            <strong>โปรเจกต์จำลองวันนี้:</strong> ระบบจองห้องประชุมสำหรับคณะ (REQ.06 วิศวกรรมความต้องการซอฟต์แวร์)
+          </div>
+        `;
+      } else if (mode === "answer") {
+        stageCard.innerHTML = `
+          <div>
+            <span class="badge badge-green" style="font-size:14px; padding:5px 14px;">💡 แนวทางเฉลย · กิจกรรมที่ ${act.id}</span>
+            <h2 class="pres-heading">${escapeHtml(act.title)}</h2>
+            <div class="pres-body-text" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+              ${act.answerKey.map(line => `<div style="background:#F0FDF4; border-left:5px solid #16A34A; padding:12px 16px; border-radius:10px;">${escapeHtml(line)}</div>`).join("")}
+            </div>
+          </div>
+          <div style="font-size:15px; color:var(--text-muted); margin-top:16px;">
+            ${escapeHtml(act.slideRef)}
+          </div>
+        `;
+      } else if (mode === "summary") {
+        stageCard.innerHTML = `
+          <div>
+            <span class="badge badge-blue" style="font-size:14px; padding:5px 14px;">📚 เชื่อมโยงเนื้อหาสไลด์บทที่ 6</span>
+            <h2 class="pres-heading">${escapeHtml(act.shortTitle)}</h2>
+            <div class="pres-task-box" style="font-size:22px; line-height:1.6;">
+              ${escapeHtml(act.summarySlide)}
+            </div>
+          </div>
+          <div style="font-size:15px; color:var(--text-muted); margin-top:16px;">
+            ${escapeHtml(act.slideRef)}
+          </div>
+        `;
+      } else if (mode === "client" && publicMsgs.length > 0) {
+        stageCard.innerHTML = `
+          <div style="display:flex; flex-direction:column; justify-content:center; height:100%;">
+            <span class="badge badge-red" style="font-size:15px; padding:6px 16px; width:fit-content;">💬 ประกาศสำคัญจาก CLIENT</span>
+            <h2 class="pres-heading" style="font-size:36px; margin-top:16px; color:#881337;">
+              “${escapeHtml(publicMsgs[0].text)}”
+            </h2>
+            <div class="pres-task-box">
+              <strong>คำสั่ง:</strong> ทุกทีมนำข้อมูลใหม่จากลูกค้าไปวิเคราะห์ผลกระทบและปรับปรุงคำตอบบนมือถือทันที!
+            </div>
+          </div>
+        `;
+      } else if (mode === "leaderboard") {
+        stageCard.innerHTML = `
+          <div>
+            <span class="badge badge-yellow" style="font-size:14px; padding:5px 14px;">🏆 LEADERBOARD SUMMARY</span>
+            <h2 class="pres-heading">ตารางคะแนนรวมทุกมกุล — REQ.06 Workshop</h2>
+            <div class="lb-list" style="margin-top:14px;">
+              ${buildLeaderboardHtml(null, null)}
+            </div>
+          </div>
+          <div class="pres-task-box">
+            ขอบคุณทุกมกุลที่ร่วมลงมือสกัด วิเคราะห์ ควบคุมการเปลี่ยนแปลง และตรวจสอบความถูกต้องของความต้องการซอฟต์แวร์!
+          </div>
+        `;
+      } else {
+        // Default: 'task' (สถานการณ์และโจทย์)
+        stageCard.innerHTML = `
+          <div>
+            <span class="badge badge-blue" style="font-size:14px; padding:5px 14px;">กิจกรรมที่ ${act.id} / 5 · โปรเจกต์ระบบจองห้องประชุมคณะ</span>
+            <h2 class="pres-heading">${escapeHtml(act.title)}</h2>
+            <div class="pres-body-text" style="white-space:pre-line; background:#F8FAFC; padding:16px 20px; border-radius:16px; border:1px solid var(--border-soft);">
+              <strong>สถานการณ์:</strong> ${escapeHtml(act.scenario)}
+            </div>
+            <div class="pres-task-box">
+              <strong style="display:block; margin-bottom:8px; color:#92400E;">ภารกิจที่ทุกทีมต้องทำและส่งผ่านมือถือ:</strong>
+              ${act.instructions.map(ins => `<div style="margin-bottom:5px;">${escapeHtml(ins)}</div>`).join("")}
+            </div>
+          </div>
+          <div style="font-size:14.5px; color:var(--text-muted); margin-top:14px;">
+            ${escapeHtml(act.slideRef)}
+          </div>
+        `;
+      }
+    }
+
+    function renderAllViews() {
+      syncParticipantScreenByPhase();
+      renderJoinMokulList();
+      renderParticipantGame();
+      renderParticipantWorkshop();
+      renderAdminView();
+      renderPresentationView();
+    }
+
+    /* =========================================================================
+       11. INITIALIZATION
+       ========================================================================= */
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const initialRole = params.get("role");
+      if (initialRole && ["participant", "admin", "presentation"].includes(initialRole)) {
+        switchRoleView(initialRole);
+      }
+
+      // Keyboard Spacebar support for Banana Pop Cat during warm-up
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && document.getElementById("p-page-game").classList.contains("active")) {
+          if (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+            e.preventDefault();
+            handleBananaPop(null);
+          }
+        }
+      });
+
+      startAdminTimerLoop();
+      renderAllViews();
+    })();
+  </script>
+</body>
+</html>
