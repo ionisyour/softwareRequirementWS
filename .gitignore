@@ -17,4 +17,13 @@
 # Temporary files
 *.log
 .DS_Store
-Thumbs.db
+Thumbs.db*_workshop_data.json
+*backup*
+*.bak
+*.bak.*
+workshop_before_*.php
+.env
+.env.*
+
+/lavender_workshop_data.json
+/mystery_workshop_data.json
